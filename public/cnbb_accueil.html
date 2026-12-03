@@ -1396,6 +1396,10 @@ td.clickable:active .perf-badge {
            style="display:inline-block;background:linear-gradient(135deg,#059669,#10b981);color:#fff;text-decoration:none;padding:13px 32px;border-radius:14px;font-size:15px;font-weight:800;box-shadow:0 4px 14px rgba(5,150,105,0.4);letter-spacing:0.3px;width:100%;box-sizing:border-box;text-align:center;">
           📋 Programme
         </a>
+        <a href="#" onclick="openPg('95000','live'); return false;"
+           style="display:inline-block;background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;text-decoration:none;padding:13px 32px;border-radius:14px;font-size:15px;font-weight:800;box-shadow:0 4px 14px rgba(220,38,38,0.4);letter-spacing:0.3px;width:100%;box-sizing:border-box;text-align:center;">
+          🏆 Résultats en direct
+        </a>
         <a href="https://www.liveffn.com/cgi-bin/resultats.php?competition=95000&langue=fra" target="_blank"
            style="display:inline-block;background:linear-gradient(135deg,#1e3a5f,#1d4ed8);color:#fff;text-decoration:none;padding:14px 32px;border-radius:14px;font-size:16px;font-weight:800;box-shadow:0 4px 16px rgba(29,78,216,0.35);letter-spacing:0.3px;width:100%;box-sizing:border-box;text-align:center;">
           Voir les résultats FFN ↗
@@ -1425,6 +1429,7 @@ td.clickable:active .perf-badge {
   <div class="cc-tabs">
     <button class="cc-tab cc-tab-active" id="pg-tab-programme" onclick="pgTab('programme')">📋 Programme</button>
     <button class="cc-tab" id="pg-tab-nageurs" onclick="pgTab('nageurs')">🏊 Nageurs CNB</button>
+    <button class="cc-tab" id="pg-tab-live" onclick="pgTab('live')">🏆 Résultats</button>
   </div>
   <div id="pg-programme" class="cc-panel">
     <div class="pg-info" id="pg-info"></div>
@@ -1438,6 +1443,13 @@ td.clickable:active .perf-badge {
   </div>
   <div id="pg-nageurs" class="cc-panel" style="display:none">
     <div id="pg-sw-list"></div>
+  </div>
+  <div id="pg-live" class="cc-panel" style="display:none">
+    <div class="pg-info" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <span id="pg-live-status" style="font-size:12px;font-weight:700;color:#fff;">…</span>
+      <a id="pg-live-ffn" href="#" target="_blank" rel="noopener" style="color:#93c5fd;font-size:12px;font-weight:700;text-decoration:none;">LiveFFN ↗</a>
+    </div>
+    <div id="pg-live-content"></div>
   </div>
 </div>
 
@@ -1620,7 +1632,7 @@ function pgSwimmersAll(P) {
   })));
   return Object.values(map).map(o => { o.items.sort((a, b) => a.h.localeCompare(b.h) || a.i - b.i); return o; });
 }
-function openPg(key) {
+function openPg(key, tab) {
   const P = PG_PROGS[key]; if (!P) return;
   if (key !== PG_KEY) { PG_KEY = key; PG_ONLY = false; }
   const fb = document.getElementById('pg-filter-btn'); fb.classList.toggle('on', PG_ONLY); fb.textContent = PG_ONLY ? '✔ Nageurs CNB seulement' : 'Filtrer : nageurs CNB';
@@ -1630,20 +1642,23 @@ function openPg(key) {
   document.getElementById('pg-res-link').href = 'https://www.liveffn.com/cgi-bin/resultats.php?competition=' + key + '&langue=fra';
   const src = document.getElementById('cnb-logo'); if (src) document.getElementById('pg-logo').src = src.src;
   document.getElementById('pg-info').innerHTML = P.info.map(r => `<div class="pg-info-row"><b>${r[0]}</b><span>${pgEsc(r[1])}</span></div>`).join('');
-  pgTab('programme');
+  document.getElementById('pg-live-ffn').href = 'https://www.liveffn.com/cgi-bin/resultats.php?competition=' + key + '&langue=fra';
   pgRenderProgramme(); pgRenderSwimmers();
+  pgTab(tab || 'programme');
   const ov = document.getElementById('pg-overlay'); ov.style.display = 'block'; ov.scrollTop = 0;
   document.body.style.overflow = 'hidden';
 }
 function closePg() {
+  pgLiveStop();
   document.getElementById('pg-overlay').style.display = 'none';
   document.body.style.overflow = '';
 }
 function pgTab(tab) {
-  ['programme', 'nageurs'].forEach(k => {
+  ['programme', 'nageurs', 'live'].forEach(k => {
     document.getElementById('pg-' + k).style.display = k === tab ? 'block' : 'none';
     document.getElementById('pg-tab-' + k).classList.toggle('cc-tab-active', k === tab);
   });
+  if (tab === 'live') pgLiveStart(); else pgLiveStop();
 }
 function pgToggleFilter() {
   PG_ONLY = !PG_ONLY;
@@ -1718,6 +1733,80 @@ function pgRenderSwimmers() {
     `<div class="cc-full-sum"><b class="cc-full-cnb-t">${all.length} nageurs CNB</b> · ${eng} engagements · tape un nageur pour voir ses épreuves, séries et couloirs</div>` +
     grp('D', 'Filles') + grp('M', 'Garçons');
 }
+
+// ── RÉSULTATS EN DIRECT : relevé envoyé toutes les 30 s par le PC du club (LiveFFN refuse le relais Cloudflare) ──
+let pgLiveTimer = null, pgLiveBusy = false, pgLiveSnap = null, pgLiveErr = '';
+const PG_STROKES = { 'nage libre': 'NL', 'dos': 'Dos', 'brasse': 'Bra.', 'papillon': 'Pap.', '4 nages': '4N' };
+function pgNorm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function pgKey(s) { return pgNorm(s).split(' ').sort().join(' '); }
+function pgCs(t) { const m = (t || '').match(/^(?:(\d+):)?(\d+)[.,](\d{2})$/); return m ? (+(m[1] || 0)) * 6000 + (+m[2]) * 100 + (+m[3]) : null; }
+function pgFmt(cs) { const m = Math.floor(cs / 6000), s = Math.floor((cs % 6000) / 100), c = cs % 100; return m > 0 ? `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}` : `${s}.${String(c).padStart(2, '0')}`; }
+function pgEvIndex(P, titre) {
+  const m = (titre || '').match(/^(\d+)\s+(Nage Libre|Dos|Brasse|Papillon|4 Nages)\s+(Dames|Messieurs)/i);
+  if (!m) return -1;
+  const lab = m[1] + ' ' + PG_STROKES[m[2].toLowerCase()], g = m[3][0].toUpperCase() === 'D' ? 'D' : 'M';
+  return P.ev.findIndex(E => E.ev === lab && E.g === g);
+}
+function pgEngTime(P, i, name) {
+  const k = pgKey(name);
+  for (const s of P.ev[i].ser) for (const x of s.l) if (x && x[1] === 'CNB' && pgKey(x[0]) === k) return pgCs(x[2]);
+  return null;
+}
+function pgLiveStart() {
+  pgLiveStop();
+  pgLiveRefresh();
+  pgLiveTimer = setInterval(pgLiveRefresh, 20000);
+}
+function pgLiveStop() { if (pgLiveTimer) { clearInterval(pgLiveTimer); pgLiveTimer = null; } }
+async function pgLiveRefresh() {
+  if (pgLiveBusy || !PG_KEY) return;
+  pgLiveBusy = true;
+  try {
+    try {
+      const r = await fetch('/api/live?competition=' + PG_KEY, { cache: 'no-store' });
+      if (r.ok) { pgLiveSnap = await r.json(); pgLiveErr = ''; }
+      else if (r.status === 404) { pgLiveErr = 'empty'; }
+      else { pgLiveErr = 'http'; }
+    } catch (e) { pgLiveErr = 'net'; }
+    pgLiveRender();
+  } finally { pgLiveBusy = false; }
+}
+function pgLiveRender() {
+  const P = PG_PROGS[PG_KEY]; if (!P) return;
+  const st = document.getElementById('pg-live-status'), box = document.getElementById('pg-live-content');
+  if (!pgLiveSnap) {
+    st.textContent = pgLiveErr === 'net' || pgLiveErr === 'http' ? '⚠️ Connexion impossible — réessai auto' : '⏳ En attente du premier relevé';
+    box.innerHTML = '<div class="cc-full-note">Les résultats apparaissent ici dès que la compétition commence : le PC du club lit LiveFFN toutes les 30 secondes. En attendant : bouton « LiveFFN ↗ ».</div>';
+    return;
+  }
+  const age = Math.max(0, Math.round((Date.now() - pgLiveSnap.t) / 1000));
+  const ageTxt = age < 90 ? age + ' s' : Math.round(age / 60) + ' min';
+  st.textContent = age < 90 ? '🟢 En direct · relevé il y a ' + ageTxt : age < 300 ? '🟠 Dernier relevé il y a ' + ageTxt : '🔴 Pas de relevé depuis ' + ageTxt + ' (PC du club arrêté ?) — voir LiveFFN';
+  const groups = [];
+  (pgLiveSnap.ev || []).forEach(e => {
+    const i = pgEvIndex(P, e.titre); if (i < 0) return;
+    groups.push({ i, rows: e.rows || [] });
+  });
+  groups.sort((a, b) => a.i - b.i);
+  const nrows = groups.reduce((a, g) => a + g.rows.length, 0);
+  let html = nrows ? `<div class="cc-full-sum"><b class="cc-full-cnb-t">${nrows} résultats CNB</b> · ${groups.length} épreuve${groups.length > 1 ? 's' : ''} · mise à jour automatique toutes les 20 s</div>` : '';
+  groups.forEach(g => {
+    const E = P.ev[g.i];
+    const rows = g.rows.slice().sort((a, b) => (parseInt(a.r, 10) || 999) - (parseInt(b.r, 10) || 999) || a.n.localeCompare(b.n, 'fr'));
+    html += `<div class="cc-res-group"><div class="cc-res-group-header">📡 ${g.i + 1}. ${E.ev} ${E.g === 'D' ? 'Dames' : 'Messieurs'} <span class="pg-hour">${E.ser[0].h}</span></div>` + rows.map(r => {
+      const rc = pgCs((r.t || '').replace(/^0+:(?=\d)/, '')), ec = pgEngTime(P, g.i, r.n);
+      let delta = '';
+      if (rc !== null && ec !== null) { const d = rc - ec; delta = `<span class="${d <= 0 ? 'cc-res-fast' : 'cc-res-slow'}">${d <= 0 ? '−' : '+'}${(Math.abs(d) / 100).toFixed(2)}</span>`; }
+      const shown = rc !== null ? pgFmt(rc) : (r.f || r.t || '—');
+      return `<div class="cc-res-row">
+        <div class="cc-res-lane">${r.r ? r.r + '.' : ''}</div>
+        <div class="cc-res-name">${pgEsc(r.n)}<div class="cc-res-eng">Engagement : <b>${ec !== null ? pgFmt(ec) : 'NT'}</b>${r.p ? ' · ' + r.p + ' pts' : ''}</div></div>
+        <div class="cc-res-time">${shown}</div>
+        <div class="cc-res-delta">${delta}</div></div>`;
+    }).join('') + '</div>';
+  });
+  box.innerHTML = html || '<div class="cc-full-note">Aucun résultat CNB publié pour l’instant — la compétition n’a pas commencé ou la FFN n’a rien publié encore.</div>';
+}
 function pgToggleSw(id) {
   const b = document.getElementById(id), t = document.getElementById(id + '-t');
   const open = b.classList.toggle('open'); t.classList.toggle('open', open);
@@ -1727,7 +1816,7 @@ const MONTH_ABBR = {'01':'JANV','02':'FÉVR','03':'MARS','04':'AVR','05':'MAI','
 const MONTH_NAMES = {'01':'Janvier','02':'Février','03':'Mars','04':'Avril','05':'Mai','06':'Juin','07':'Juillet','08':'Août','09':'Septembre','10':'Octobre','11':'Novembre','12':'Décembre'};
 const AVENIRS_COMPETITIONS = [
   {d:'2026-10-03', recap:'cnbb_recaps_2026-10-03.html', prog:true, ffn:'https://www.liveffn.com/cgi-bin/resultats.php?competition=94487&langue=fra', lbl:'Samedi 3 octobre 2026', name:'Regroupement U11 et moins (matin) + Circuit Avenirs Plot 4 (après-midi)', lieu:'Bellegarde-sur-Valserine'},
-  {d:'2026-12-05', prog:'95000', ffn:'https://www.liveffn.com/cgi-bin/resultats.php?competition=95000&langue=fra', lbl:'Samedi 5 décembre 2026 (après-midi)', name:'Finale Trophée de l’Ain – Nageur complet (U11 et moins)', lieu:'Ambérieu-en-Bugey'},
+  {d:'2026-12-05', prog:'95000', live:true, ffn:'https://www.liveffn.com/cgi-bin/resultats.php?competition=95000&langue=fra', lbl:'Samedi 5 décembre 2026 (après-midi)', name:'Finale Trophée de l’Ain – Nageur complet (U11 et moins)', lieu:'Ambérieu-en-Bugey'},
   {d:'2027-01-30', lbl:'Samedi 30 janvier 2027', name:'Regroupement avenirs (matin) + Circuit Avenirs Plot n°1 (après-midi, OP 14h)', lieu:"Carré d'eau", home:true},
   {d:'2027-03-13', lbl:'Samedi 13 mars 2027', name:'Regroupement avenirs (matin) + Circuit Avenirs Plot n°2 (après-midi, OP 14h)', lieu:'Ferney-Voltaire'},
   {d:'2027-05-02', lbl:'Dimanche 2 mai 2027', name:'Regroupement Avenirs + Interclubs U11 et moins', lieu:'Ferney-Voltaire'},
@@ -1761,7 +1850,7 @@ function buildAvenirsCompList() {
           <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:3px;">${c.name}</div>
           <div style="font-size:12px;color:#64748b;">📅 ${c.lbl} &nbsp;·&nbsp; 📍 ${c.lieu}${c.home ? ' <span style="background:#ede9fe;color:#6d28d9;font-size:10px;font-weight:800;padding:1px 7px;border-radius:8px;margin-left:4px;">🏠 Domicile</span>' : ''}</div>
         </div>
-        ${(c.prog && (isPast || typeof c.prog === 'string')) || c.ffn || c.recap ? `<div style="align-self:center;margin-left:auto;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end;">${c.prog && (isPast || typeof c.prog === 'string') ? `<a href="#" onclick="${progJs}; return false;" style="display:flex;align-items:center;gap:4px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#059669,#10b981);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(5,150,105,0.35);">📋 Programme</a>` : ''}${(isPast || c.d === TODAY) && c.ffn ? `<a href="${c.ffn}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:4px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1e3a5f,#1d4ed8);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(29,78,216,0.35);">Résultats FFN ↗</a>` : ''}${c.recap ? `<a href="${c.recap}" title="Récap de la compétition et envoi aux parents" style="flex-shrink:0;text-decoration:none;text-align:center;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;line-height:1.25;box-shadow:0 4px 12px rgba(124,58,237,0.4);"><span style="font-size:20px;display:block;">📊</span>Récap</a>` : ''}</div>` : ''}
+        ${(c.prog && (isPast || typeof c.prog === 'string')) || c.ffn || c.recap ? `<div style="align-self:center;margin-left:auto;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;justify-content:flex-end;">${c.prog && (isPast || typeof c.prog === 'string') ? `<a href="#" onclick="${progJs}; return false;" style="display:flex;align-items:center;gap:4px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#059669,#10b981);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(5,150,105,0.35);">📋 Programme</a>` : ''}${c.live ? `<a href="#" onclick="openPg('${c.prog}','live'); return false;" style="display:flex;align-items:center;gap:4px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#dc2626,#f97316);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(220,38,38,0.35);">🏆 Direct</a>` : ''}${(isPast || c.d === TODAY) && c.ffn ? `<a href="${c.ffn}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:4px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1e3a5f,#1d4ed8);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(29,78,216,0.35);">Résultats FFN ↗</a>` : ''}${c.recap ? `<a href="${c.recap}" title="Récap de la compétition et envoi aux parents" style="flex-shrink:0;text-decoration:none;text-align:center;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-radius:12px;padding:10px 12px;font-size:12px;font-weight:800;line-height:1.25;box-shadow:0 4px 12px rgba(124,58,237,0.4);"><span style="font-size:20px;display:block;">📊</span>Récap</a>` : ''}</div>` : ''}
       </div>`;
   });
   wrap.innerHTML = html;
