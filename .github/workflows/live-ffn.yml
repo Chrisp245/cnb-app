@@ -1,0 +1,59 @@
+name: Resultats en direct CNB
+
+# Lancement manuel (depuis l'appli GitHub du telephone : Actions > Resultats en direct CNB > Run workflow).
+# Le script lit LiveFFN toutes les 30 s et envoie les resultats CNB au site, jusqu'a l'heure d'arret.
+on:
+  workflow_dispatch:
+    inputs:
+      competition:
+        description: "Numero de competition LiveFFN (95000 = finale Trophee de l'Ain, 5 dec.)"
+        required: true
+        default: "95000"
+      until:
+        description: "Arret automatique, heure de Paris (HH:MM)"
+        required: true
+        default: "18:30"
+      test:
+        description: "Test : un seul envoi puis arret"
+        type: boolean
+        default: false
+
+concurrency:
+  group: live-ffn
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      TZ: Europe/Paris
+      COMP: ${{ inputs.competition }}
+      UNTIL: ${{ inputs.until }}
+      TEST: ${{ inputs.test }}
+      LIVE_TOKEN: ${{ secrets.LIVE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verifier le secret et le numero de competition
+        run: |
+          if [ -z "$LIVE_TOKEN" ]; then echo "Secret LIVE_TOKEN absent : Settings > Secrets and variables > Actions."; exit 1; fi
+          case "$COMP" in (*[!0-9]*|"") echo "Numero de competition invalide"; exit 1;; esac
+
+      - name: Test d'acces a LiveFFN depuis GitHub
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CNB-live" "https://www.liveffn.com/cgi-bin/resultats.php?competition=${COMP}&langue=fra")
+          echo "LiveFFN repond HTTP $code"
+          if [ "$code" != "200" ]; then echo "LiveFFN refuse GitHub : utiliser le PC (LIVE-FFN-LANCER.bat)."; exit 1; fi
+
+      - name: Resultats en direct
+        run: |
+          if [ "$TEST" = "true" ]; then
+            node live-ffn-push.js --comp "$COMP" --once --token "$LIVE_TOKEN"
+          else
+            node live-ffn-push.js --comp "$COMP" --interval 30 --until "$UNTIL" --token "$LIVE_TOKEN"
+          fi
