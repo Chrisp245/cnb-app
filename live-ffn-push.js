@@ -26,6 +26,7 @@ const ONCE = args.includes('--once');
 const CLUB = /BOURG-EN-BRESSE/i;
 let TOKEN = opt('token') || '';
 if (!TOKEN) { try { TOKEN = fs.readFileSync(path.join(__dirname, 'live-token.txt'), 'utf8').trim(); } catch (e) {} }
+TOKEN = TOKEN.replace(/[^0-9a-fA-F]/g, '');   // retire espaces, retours a la ligne et BOM colles par erreur (le jeton est hexadecimal)
 if (!TOKEN) { console.log('Jeton introuvable : le fichier live-token.txt doit etre dans le meme dossier que ce script.'); process.exit(1); }
 
 const hhmm = () => new Date().toLocaleTimeString('fr-FR');
