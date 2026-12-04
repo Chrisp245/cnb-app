@@ -258,10 +258,6 @@ body.dispmode td.pres-cell.disp:hover .cell-inner{background:linear-gradient(135
 .cc-full-row.is-cnb .cc-full-club{background:#39ff14;color:#0f2447;}
 .cc-full-time{flex:none;width:58px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;opacity:.85;}
 .cc-full-row.rel{flex-wrap:wrap;}
-.cc-full-live:empty{display:none;}
-.cc-full-live{flex:none;min-width:78px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;color:#fff;text-shadow:none;}
-.cc-full-live small{display:block;font-size:10px;font-weight:700;line-height:1.1;}
-.cc-full-live .cc-res-fast,.cc-full-live .cc-res-slow{font-size:10px;font-weight:800;margin-left:4px;}
 .cc-rel-m{flex-basis:100%;padding:2px 0 2px 34px;font-size:11px;font-weight:600;line-height:1.55;color:rgba(255,255,255,0.6);text-shadow:none;}
 .cc-rel-m b{color:#39ff14;font-weight:800;}
 .cc-ser-h{color:#fde68a;margin-left:6px;font-weight:800;letter-spacing:0;}
@@ -1601,7 +1597,6 @@ function openChrono(key) {
   document.getElementById('chrono-logo').src = document.querySelector('#pov .logo-circle img').src;
   document.getElementById('chrono-overlay').style.display = 'block';
   if (!ccInited) { ccInited = true; ccRenderProgramme(); }
-  if (CC_LIVE_ON_PROG) ccLiveStart();                                    // résultats à jour à droite du programme
 }
 function closeChrono() {
   ccLiveStop();
@@ -1613,7 +1608,7 @@ function showCCTab(tab, btn) {
   });
   document.querySelectorAll('.cc-tab').forEach(b => b.classList.remove('cc-tab-active'));
   if (btn) btn.classList.add('cc-tab-active');
-  if (tab === 'resultats' || CC_LIVE_ON_PROG) ccLiveStart(); else ccLiveStop();
+  if (tab === 'resultats') ccLiveStart(); else ccLiveStop();
 }
 function ccToggleFilter() {
   ccOnlyHl = !ccOnlyHl;
@@ -1638,7 +1633,7 @@ function ccFullHtml(i) {
           <span class="cc-full-name">${ccEsc(x[0])}</span>
           <span class="cc-full-year">${x[3]}</span>
           <span class="cc-full-club">${x[1]}</span>
-          <span class="cc-full-time">${x[2]}</span>${CC_LIVE_ON_PROG && ccIsHl(x) ? `<span class="cc-full-live" data-i="${i}" data-n="${ccEsc(x[0]).replace(/"/g, '&quot;')}"></span>` : ''}
+          <span class="cc-full-time">${x[2]}</span>
         </div>` : '').join('');
       return `<div class="cc-ser-block"><div class="cc-ser-label">${ccSerLabel(i, si)}</div>${rows}</div>`;
     }).join('');
@@ -1695,7 +1690,7 @@ function ccToggleEv(i) {
   const tog = document.getElementById('cc-tog-' + i);
   const open = body.classList.toggle('open');
   tog.classList.toggle('open', open);
-  if (open) { body.innerHTML = ccEvBodyHtml(i); ccPaintLive(); }
+  if (open) { body.innerHTML = ccEvBodyHtml(i); }
 }
 
 // ── RÉSULTATS EN DIRECT (LiveFFN via /api/liveffn) ──
@@ -1791,7 +1786,7 @@ async function ccLiveRefresh() {
       });
       const age = Math.max(0, Math.round((Date.now() - snap.t) / 1000));
       if (st) st.textContent = age < 90 ? '🟢 En direct · relevé il y a ' + age + ' s' : age < 300 ? '🟠 Dernier relevé il y a ' + Math.round(age / 60) + ' min' : '🔴 Pas de relevé depuis ' + Math.round(age / 60) + ' min — voir LiveFFN';
-      ccRenderLive(); ccPaintLive();
+      ccRenderLive();
       return;
     }
     if (ccLastFull && Date.now() - ccLastFull < 55000) return;                    // ancien mode : une lecture par minute
@@ -1817,7 +1812,7 @@ async function ccLiveRefresh() {
       } catch (e) {}
     }
     if (st) st.textContent = ok ? (viaPc ? ('Résultats FFN de ' + viaPc + ' (copie du club)') : ('Mis à jour ' + new Date().toLocaleTimeString('fr-FR'))) : (CC_LIVE_ON_PROG ? '⏳ En attente du premier relevé du club — voir LiveFFN' : 'FFN injoignable — réessai auto');
-    ccRenderLive(); ccPaintLive();
+    ccRenderLive();
   } finally { ccLiveBusy = false; }
 }
 function ccRenderLive() {
@@ -1846,16 +1841,6 @@ function ccRenderLive() {
     html += `<div class="cc-res-group"><div class="cc-res-group-header">📡 ${i + 1}. ${p.ev} ${p.g === 'D' ? 'Dames' : 'Messieurs'}</div>${h}</div>`;
   });
   box.innerHTML = html || '<div class="cc-empty" style="margin-bottom:10px;">Aucun résultat CNB publié par la FFN pour l’instant</div>';
-}
-function ccPaintLive() {
-  document.querySelectorAll('.cc-full-live').forEach(el => {
-    const i = +el.dataset.i, r = (ccLiveData[i] || []).find(x => x.name === el.dataset.n);
-    if (!r) { el.innerHTML = ''; return; }
-    const eg = ccEngLabel(i, r.name), rc = ccTimeToCs(r.time);
-    let delta = '';
-    if (rc !== null && eg.cs !== null) { const d = rc - eg.cs; delta = `<span class="${d <= 0 ? 'cc-res-fast' : 'cc-res-slow'}">${d <= 0 ? '−' : '+'}${(Math.abs(d) / 100).toFixed(2)}</span>`; }
-    el.innerHTML = (r.rank ? '<small>' + r.rank + (r.rank === '1' ? 'er' : 'e') + '</small>' : '') + (r.time || r.flag || '—') + delta;
-  });
 }
 function ccLiveStop() { if (ccLiveTimer) { clearInterval(ccLiveTimer); ccLiveTimer = null; } }
 function ccLiveStart() {
