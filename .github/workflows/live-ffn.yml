@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       competition:
-        description: "Numero de competition LiveFFN (95000 = finale Trophee de l'Ain, 5 dec.)"
+        description: "Numero de competition LiveFFN (95000 = finale Trophee de l'Ain, 12 dec.)"
         required: true
         default: "95000"
       until:
