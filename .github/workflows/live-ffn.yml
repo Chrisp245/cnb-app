@@ -3,6 +3,10 @@ name: Resultats en direct CNB
 # Lancement manuel (depuis l'appli GitHub du telephone : Actions > Resultats en direct CNB > Run workflow).
 # Le script lit LiveFFN toutes les 30 s et envoie les resultats CNB au site, jusqu'a l'heure d'arret.
 on:
+  # Demarrage automatique le samedi 12/12/2026 a 14h15 (Paris) = 13h15 UTC, pour la finale Trophee de l'Ain (95000, 1re epreuve 15h00).
+  # Utilise les valeurs par defaut ci-dessous (competition 95000, arret 18:30).
+  schedule:
+    - cron: "15 13 12 12 *"
   workflow_dispatch:
     inputs:
       competition:
@@ -28,8 +32,8 @@ jobs:
     timeout-minutes: 330
     env:
       TZ: Europe/Paris
-      COMP: ${{ inputs.competition }}
-      UNTIL: ${{ inputs.until }}
+      COMP: ${{ inputs.competition || '95000' }}
+      UNTIL: ${{ inputs.until || '18:30' }}
       TEST: ${{ inputs.test }}
       LIVE_TOKEN: ${{ secrets.LIVE_TOKEN }}
     steps:
