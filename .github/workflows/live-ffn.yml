@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       competition:
-        description: "Numero de competition LiveFFN (95000 = finale Trophee de l'Ain, 12 dec.)"
+        description: "Numero de competition LiveFFN (95001 = Meeting departemental Amberieu, 13 dec.)"
         required: true
-        default: "95000"
+        default: "95001"
       until:
         description: "Arret automatique, heure de Paris (HH:MM)"
         required: true
@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 330
     env:
       TZ: Europe/Paris
-      COMP: ${{ inputs.competition || '95000' }}
+      COMP: ${{ inputs.competition || '95001' }}
       UNTIL: ${{ inputs.until || '18:30' }}
       TEST: ${{ inputs.test }}
       LIVE_TOKEN: ${{ secrets.LIVE_TOKEN }}
