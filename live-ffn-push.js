@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const opt = n => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : null; };
 const COMP = opt('comp');
 if (!COMP || !/^\d{1,8}$/.test(COMP)) { console.log('Usage : node live-ffn-push.js --comp 95000 [--interval 30] [--until 20:30]'); process.exit(1); }
-const INTERVAL = Math.max(15, +(opt('interval') || 30)) * 1000;
+const INTERVAL = Math.max(60, +(opt('interval') || 90)) * 1000;   // pas moins de 60 s : trop de requetes = blocage 403 par LiveFFN
 const BASE = (opt('base') || 'https://www.liveffn.com').replace(/\/$/, '');
 const SITE = (opt('site') || 'https://club-natation-bourg.pages.dev').replace(/\/$/, '');
 const UNTIL = opt('until');                    // HH:MM, heure locale : arret automatique
@@ -92,17 +92,19 @@ async function cycle() {
   const index = await getLive(`/cgi-bin/resultats.php?competition=${COMP}&langue=fra`);
   const eprs = [...new Set([...index.matchAll(/go=epreuve(?:&amp;|&)epreuve=(\d+)/g)].map(x => x[1]))];
   if (!eprs.length) { log('Aucune epreuve listee par LiveFFN pour le moment (competition pas encore ouverte ?).'); }
-  const ev = []; let i = 0, bad = 0;
+  const ev = []; let i = 0, bad = 0, blocked = false;
   const worker = async () => {
     while (i < eprs.length) {
       const e = eprs[i++];
+      await new Promise(r => setTimeout(r, 400));          // pause entre deux requetes : LiveFFN bloque (403) les lectures trop rapides
       try {
         const { titre, rows } = parseEpreuve(await getLive(`/cgi-bin/resultats.php?competition=${COMP}&langue=fra&go=epreuve&epreuve=${e}`));
         if (rows.length) ev.push({ epr: +e, titre, rows });
-      } catch (err) { bad++; }
+      } catch (err) { bad++; if (/403/.test(err.message)) { blocked = true; i = eprs.length; } }
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
+  if (blocked) throw new Error('LiveFFN HTTP 403 (releve incomplet, rien envoye)');
   ev.sort((a, b) => a.epr - b.epr);
   const nrows = ev.reduce((a, x) => a + x.rows.length, 0);
   const sig = JSON.stringify(ev);
@@ -124,6 +126,7 @@ async function cycle() {
       fails++;
       log(`ERREUR (${fails}) : ${err.message}`);
       if (/site HTTP 403/.test(err.message)) { log('Jeton refuse par le site : verifie live-token.txt.'); }
+      if (/LiveFFN HTTP 403/.test(err.message)) { log('LiveFFN bloque temporairement ce PC (403) : pause de 5 minutes.'); await new Promise(r => setTimeout(r, 300000)); }
     }
     if (ONCE) break;
     if (UNTIL) { const [h, m] = UNTIL.split(':').map(Number); const n = new Date(); if (n.getHours() * 60 + n.getMinutes() >= h * 60 + m) { log('Heure d\'arret atteinte.'); break; } }
