@@ -1882,15 +1882,25 @@ ccSelectProg('95001');
 .bil-f h2{font-size:22px;font-weight:800;line-height:1.2;}
 .bil-f h3{font-size:15px;font-weight:800;margin:22px 0 8px;}
 .bil-ti{font-size:14px;font-weight:800;color:#0f766e;margin-bottom:6px;}
+.bil-row:has(.bil-dt){flex-wrap:wrap;overflow:hidden;row-gap:6px;}
+.bil-dt{flex:none;margin-right:100%;white-space:nowrap;padding:2px 8px;border-radius:6px;background:#fee2e2;color:#991b1b;font-size:12px;font-weight:700;}
+.bil-db{margin-top:12px;padding:12px 14px;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.5;break-inside:avoid;}
+.bil-db strong{display:block;font-size:16px;color:#991b1b;}
+.bil-mo i u.d,.bil-lg i.d{background:repeating-linear-gradient(135deg,#dc2626 0 3px,#fecaca 3px 6px)!important;}
+.bil-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#475569;margin-top:8px;}
+.bil-lg i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-right:5px;}
+.bil-k strong.bil-nc{font-size:16px;line-height:1.3;margin-bottom:3px;}
+.bil-m.bil-nc{font-size:13px;font-weight:700;color:#64748b;}
+.bil-m.bil-nc.w{width:184px;}
 .bil-sub{font-size:13px;color:#64748b;margin-top:2px;}
 .bil-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
 .bil-k div{background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.3;}
 .bil-k strong{display:block;font-size:22px;color:#1e293b;font-variant-numeric:tabular-nums;}
 .bil-mo{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:5px;}
 .bil-mo span:first-child{width:84px;}
-.bil-mo i{flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden;}
-.bil-mo i u{display:block;height:100%;border-radius:5px;}
-.bil-mo span:last-child{width:96px;text-align:right;font-variant-numeric:tabular-nums;}
+.bil-mo i{display:flex;flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden;}
+.bil-mo i u{display:block;height:100%;}
+.bil-mo span:last-child{width:112px;text-align:right;font-variant-numeric:tabular-nums;}
 .bil-tw{overflow-x:auto;}
 .bil-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
 .bil-t th,.bil-t td{border-left:none;border-right:none;min-width:0;width:auto;text-transform:none;letter-spacing:0;}
@@ -1908,7 +1918,7 @@ ccSelectProg('95001');
 #bil-print{display:none;}
 @media (max-width:640px){
   .bil-k{grid-template-columns:repeat(2,1fr);}
-  .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m small{font-size:10px;}
+  .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m.bil-nc{font-size:11px;}.bil-m.bil-nc.w{width:130px;}.bil-m small{font-size:10px;}
   .bil-f{padding:16px 12px;}
 }
 @media print{
@@ -1920,9 +1930,9 @@ ccSelectProg('95001');
   #bil-print .bil-f{border:none;border-radius:0;padding:0;margin:0;break-after:page;}
   #bil-print .bil-f:last-child{break-after:auto;}
   #bil-print .bil-k{grid-template-columns:repeat(4,1fr);}
-  #bil-print .bil-t{font-size:12px;}#bil-print .bil-t th,#bil-print .bil-t td{padding:4px 6px;}
+  #bil-print .bil-t{font-size:12px;}#bil-print .bil-t th,#bil-print .bil-t td{padding:2px 6px;}#bil-print .bil-t .bil-pt{padding:0 6px;}#bil-print .bil-f h3{margin:12px 0 5px;}#bil-print .bil-k{margin-top:10px;}#bil-print .bil-k div{padding:7px 10px;}#bil-print .bil-db{margin-top:8px;padding:8px 12px;font-size:13px;line-height:1.4;}#bil-print .bil-mo{margin-bottom:2px;}#bil-print .bil-note{margin:4px 2px;}
   #bil-print .bil-obs{display:block;break-inside:avoid;}
-  #bil-print .bil-obs p:not(.bil-txt){border-bottom:1px solid #94a3b8;height:28px;}
+  #bil-print .bil-obs p:not(.bil-txt){border-bottom:1px solid #94a3b8;height:25px;}
 }
 </style>
 <div id="bilan-overlay">
@@ -2011,10 +2021,17 @@ ccSelectProg('95001');
   function bilan(i) {
     const sw = SWIMMERS[i], P = presence[i] || [];
     const js = DATES.map((_, j) => j).filter(j => compte(i, j) && DATES[j].full <= JUSQUA && DATES[j].full >= debut(i));
-    const venu = js.filter(j => P[j]).length, dispenses = js.filter(j => isDisp(i, j)).length;
+    const venu = js.filter(j => P[j]).length, jd = js.filter(j => isDisp(i, j) && !P[j]), dispenses = jd.length;
     const hors = DATES.filter((dt, j) => P[j] && !dt.off && dt.full <= JUSQUA && dt.full >= debut(i) && !js.includes(j)).length;
     const mois = {};
-    js.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0])[1]++; if (P[j]) mois[k][0]++; });
+    js.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0, 0])[1]++; if (P[j]) mois[k][0]++; else if (isDisp(i, j)) mois[k][2]++; });
+    // Periodes de dispense : seances comptees qui se suivent
+    const periodes = [];
+    js.slice().sort((a, b) => DATE_ORDER.indexOf(a) - DATE_ORDER.indexOf(b)).forEach((j, r, o) => {
+      if (!jd.includes(j)) return;
+      if (r && jd.includes(o[r - 1])) { const z = periodes[periodes.length - 1]; z[1] = j; z[2]++; } else periodes.push([j, j, 1]);
+    });
+    const reste = js.length - dispenses, pctHors = dispenses && reste ? Math.round(venu / reste * 100) : null;
     const si = ligne(sw), ep = [], jours = new Set();
     if (si >= 0) ORD.forEach(e => {
       const tout = (PERF_H[si] && PERF_H[si][e]) || [], h = tout.filter(x => iso(x.d) <= FIN), b = best(h) || (tout.length ? null : PERF_SW[si].p[e]);
@@ -2024,7 +2041,7 @@ ccSelectProg('95001');
       const bs = best(s), ba = best(av);
       ep.push({ e: E[e], b, bs, ba, gain: bs && ba ? cs(bs.t) - cs(ba.t) : null, rec: !!bs && (!ba || bs.p > ba.p || cs(bs.t) < cs(ba.t)) });
     });
-    return { sw, js, venu, hors, dispenses, mois, ep, comp: jours.size, pct: js.length ? Math.round(venu / js.length * 100) : null,
+    return { sw, js, venu, hors, dispenses, periodes, pctHors, mois, ep, comp: jours.size, pct: js.length ? Math.round(venu / js.length * 100) : null,
       progres: ep.filter(x => x.gain !== null && x.gain < 0).length };
   }
   const coul = p => pctColorOf(p === null ? 0 : p, p !== null);
@@ -2047,25 +2064,29 @@ ccSelectProg('95001');
       const l = g[k].sort((a, b) => SWIMMERS[a].n.localeCompare(SWIMMERS[b].n, 'fr'));
       return `<div class="bil-grp" style="color:${GROUP_COLORS[k.slice(4) + k.slice(0, 4)]}">${k[4] === 'F' ? 'Filles' : 'Garçons'} ${k.slice(0, 4)} (${l.length})</div>` + l.map(i => {
         const b = bilan(i);
-        return `<button type="button" class="bil-row" onclick="bilanOpen(${i})"><b>${esc(b.sw.n)}${(notes[b.sw.n] || '').trim() ? ' <span title="Observations écrites">✏️</span>' : ''}</b><span class="bil-m" style="color:${coul(b.pct)}">${pct(b.pct)}<small>présence</small></span><span class="bil-m">${b.ep.length}<small>épreuves</small></span><span class="bil-m">${b.progres}<small>en progrès</small></span></button>`;
+        return `<button type="button" class="bil-row" onclick="bilanOpen(${i})"><b>${esc(b.sw.n)}${(notes[b.sw.n] || '').trim() ? ' <span title="Observations écrites">✏️</span>' : ''}</b><span class="bil-m" style="color:${coul(b.pct)}">${pct(b.pct)}<small>présence</small></span>${!b.ep.length ? '<span class="bil-m bil-nc w">Pas encore de course</span>' : `<span class="bil-m">${b.ep.length}<small>épreuves</small></span>${b.comp ? `<span class="bil-m">${b.progres}<small>en progrès</small></span>` : '<span class="bil-m bil-nc">Pas de course cette saison</span>'}`}${b.dispenses ? `<span class="bil-dt">Dispense : ${b.dispenses} séance${b.dispenses > 1 ? 's' : ''}${b.pctHors !== null ? ` · ${b.pctHors}% hors dispense` : ''}</span>` : ''}</button>`;
       }).join('');
     }).join('') || '<p class="bil-note">Aucun nageur trouvé.</p>';
   }
   function fiche(i) {
     const b = bilan(i), top = b.ep.slice().sort((x, y) => y.b.p - x.b.p).slice(0, 3);
-    const avecD = b.dispenses && b.js.length > b.dispenses ? Math.round(b.js.filter(j => presence[i][j] && !isDisp(i, j)).length / (b.js.length - b.dispenses) * 100) : null;
-    const infos = [b.dispenses ? `${b.dispenses} dispense${b.dispenses > 1 ? 's' : ''}${avecD !== null ? ` (${avecD}% en les retirant)` : ''}` : '', b.hors ? `${b.hors} séance${b.hors > 1 ? 's' : ''} suivie${b.hors > 1 ? 's' : ''} hors des jours comptés` : ''].filter(Boolean).join(' · ');
+    const s = n => n > 1 ? 's' : '', jour = j => DATES[j].d, abs = b.js.length - b.venu;
+    const bloc = !b.dispenses ? '' : `<div class="bil-db"><strong>${b.sw.g === 'F' ? 'Dispensée' : 'Dispensé'} sur ${b.dispenses} séance${s(b.dispenses)}</strong>
+      ${b.periodes.map(z => (DATES[z[0]].full === DATES[z[1]].full ? 'Le ' + jour(z[0]) : 'Du ' + jour(z[0]) + ' au ' + jour(z[1])) + (z[2] > 1 ? ` (${z[2]} séances)` : '')).join(' · ')}<br>
+      ${abs} absence${s(abs)} au total, dont <b>${b.dispenses} en dispense</b> et ${abs - b.dispenses} hors dispense.${b.pctHors !== null ? `<br>Présence sans compter les dispenses : <b>${b.pctHors}%</b>` : ''}</div>`;
+    const infos = [b.hors ? `${b.hors} séance${b.hors > 1 ? 's' : ''} suivie${b.hors > 1 ? 's' : ''} hors des jours comptés` : ''].filter(Boolean).join(' · ');
     const evo = x => !x.bs ? '–' : x.gain === null ? '1re fois' : `<span class="${x.gain < 0 ? 'bil-up' : x.gain > 0 ? 'bil-dn' : ''}">${x.gain < 0 ? '−' : x.gain > 0 ? '+' : ''}${(Math.abs(x.gain) / 100).toFixed(2).replace('.', ',')} s</span>`;
     return `<section class="bil-f"><div class="bil-ti">Bilan de fin d’année 2026 · Première moitié de saison</div><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
       <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${JUSQUA.split('-').reverse().join('/')}</div>
       <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.venu} / ${b.js.length}</strong>séances suivies</div>
-      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div><strong>${b.progres}</strong>épreuve${b.progres > 1 ? 's' : ''} en progrès cette saison</div></div>
-      <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v, t] = b.mois[k], p = Math.round(v / t * 100);
-        return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${p}%;background:${coul(p)}"></u></i><span>${v} / ${t} (${p}%)</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
+      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div>${b.comp ? `<strong>${b.progres}</strong>épreuve${b.progres > 1 ? 's' : ''} en progrès cette saison` : `<strong class="bil-nc">Pas de progrès à mesurer</strong>${b.ep.length ? 'aucune course cette saison' : 'aucune course pour l’instant'}`}</div></div>${bloc}
+      <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v, t, d] = b.mois[k], p = Math.round(v / t * 100), c = coul(t > d ? Math.round(v / (t - d) * 100) : null);
+        return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${v / t * 100}%;background:${c}"></u><u class="d" style="width:${d / t * 100}%"></u></i><span>${v} / ${t} ${d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
+      ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
       ${infos ? `<p class="bil-note">${infos}</p>` : ''}
       <h3>Performances (bassin 25 m)</h3>${b.ep.length ? `<p class="bil-note">Meilleures épreuves aux points : <b>${top.map(x => `${x.e} (${x.b.p} pts)`).join(', ')}</b></p>
       <div class="bil-tw"><table class="bil-t"><thead><tr><th>Épreuve</th><th>Record</th><th>Points</th><th>Date</th><th>Avant sept. 2026</th><th>Cette saison</th><th>Évolution</th></tr></thead><tbody>${b.ep.map(x => { const c = pc(x.b.p);
-        return `<tr><td><b>${x.e}</b></td><td><b>${x.b.t}</b></td><td><span class="bil-pt" style="background:${c.bg};color:${c.tx}">${x.b.p}</span></td><td>${x.b.d || '–'}</td><td>${x.ba ? x.ba.t : '–'}</td><td>${x.bs ? x.bs.t : '–'}</td><td>${evo(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="bil-note">Aucune performance enregistrée pour l’instant.</p>'}
+        return `<tr><td><b>${x.e}</b></td><td><b>${x.b.t}</b></td><td><span class="bil-pt" style="background:${c.bg};color:${c.tx}">${x.b.p}</span></td><td>${x.b.d || '–'}</td><td>${x.ba ? x.ba.t : '–'}</td><td>${x.bs ? x.bs.t : '–'}</td><td>${evo(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="bil-note">Aucune course pour l’instant, donc pas encore de temps ni de progrès à comparer.</p>'}
       <div class="bil-obs"><h3>Observations de l’entraîneur</h3>${(notes[b.sw.n] || '').trim() ? `<p class="bil-txt">${esc(notes[b.sw.n].trim())}</p>` : '<p></p><p></p><p></p><p></p>'}</div></section>`;
   }
   window.openBilans = async function () {
