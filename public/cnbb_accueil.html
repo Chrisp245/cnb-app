@@ -817,9 +817,11 @@ function swimmerActiveSessions(year, name, idx, withDisp) {
   const st = PCT_START[name] || '';
   return DATES.filter((dt, j) => !isExcluded(j, year) && dt.full <= TODAY && dt.full >= st && !(withDisp && idx !== undefined && isDisp(idx, j))).length;
 }
+// Une seance suivie hors des jours prevus s'ajoute aux presences (elle peut rattraper une absence).
+// Le % reste calcule sur les seances prevues et ne depasse jamais 100.
 function swimmerTotal(idx, year, withDisp) {
   const st = PCT_START[SWIMMERS[idx].n] || '';
-  return presence[idx].reduce((s, v, j) => s + (v && !(withDisp && isDisp(idx, j)) && !isExcluded(j, year) && DATES[j].full <= TODAY && DATES[j].full >= st ? 1 : 0), 0);
+  return presence[idx].reduce((s, v, j) => s + (v && !(withDisp && isDisp(idx, j)) && !DATES[j].off && DATES[j].full <= TODAY && DATES[j].full >= st ? 1 : 0), 0);
 }
 // Par defaut, le % et le classement NE TIENNENT PAS COMPTE des dispenses exceptionnelles
 // (une seance dispensee compte comme une seance normale). Le % "avec dispenses"
@@ -831,7 +833,7 @@ function pctAvecDispense(idx) {
   if (!has) return null;
   const sw = SWIMMERS[idx];
   const act = swimmerActiveSessions(sw.y, sw.n, idx, true);
-  return act > 0 ? Math.round(swimmerTotal(idx, sw.y, true) / act * 100) : null;
+  return act > 0 ? Math.min(100, Math.round(swimmerTotal(idx, sw.y, true) / act * 100)) : null;
 }
 function pctDispHtml(idx) {
   const v = pctAvecDispense(idx);
@@ -851,7 +853,7 @@ function presenceOrder() {
   const base = SWIMMERS.map((sw, i) => {
     const active = swimmerActiveSessions(sw.y, sw.n, i);
     const tot = swimmerTotal(i, sw.y);
-    return { i, pct: active > 0 ? Math.round(tot / active * 100) : -1, tot };
+    return { i, pct: active > 0 ? Math.min(100, Math.round(tot / active * 100)) : -1, tot };
   });
   base.sort((a, b) => (b.pct - a.pct) || (b.tot - a.tot) || (a.i - b.i));
   return base.map(o => o.i);
@@ -861,7 +863,7 @@ function avgPct() {
   const pcts = SWIMMERS.map((sw, idx) => {
     const active = swimmerActiveSessions(sw.y, sw.n, idx);
     if (active === 0) return null;
-    return Math.round(swimmerTotal(idx, sw.y) / active * 100);
+    return Math.min(100, Math.round(swimmerTotal(idx, sw.y) / active * 100));
   }).filter(p => p !== null);
   if (pcts.length === 0) return '–';
   return Math.round(pcts.reduce((s, p) => s + p, 0) / pcts.length) + '%';
@@ -1040,7 +1042,7 @@ function buildTable() {
     const tot = swimmerTotal(i, sw.y);
     rows += `<td class="col-total" id="row-total-${i}">${tot}</td>`;
     const activeSessions = swimmerActiveSessions(sw.y, sw.n, i);
-    const pct = activeSessions > 0 ? Math.round(tot / activeSessions * 100) : 0;
+    const pct = activeSessions > 0 ? Math.min(100, Math.round(tot / activeSessions * 100)) : 0;
     const pctColor = pctColorOf(pct, activeSessions > 0);
     rows += `<td class="col-pct" id="row-pct-${i}" style="color:${pctColor}">${activeSessions > 0 ? pct+'%' : '–'}${pctDispHtml(i)}</td>`;
     rows += '</tr>';
@@ -1104,7 +1106,7 @@ function refreshRowCol(i, j) {
     if (!pctEl) return;
     const t = swimmerTotal(idx, sw.y);
     const active = swimmerActiveSessions(sw.y, sw.n, idx);
-    const p = active > 0 ? Math.round(t / active * 100) : 0;
+    const p = active > 0 ? Math.min(100, Math.round(t / active * 100)) : 0;
     pctEl.innerHTML = (active > 0 ? p+'%' : '–') + pctDispHtml(idx);
     pctEl.style.color = pctColorOf(p, active > 0);
   });
@@ -3298,16 +3300,17 @@ function ccClearResults() {
     const sw = SWIMMERS[i], P = presence[i] || [];
     const js = DATES.map((_, j) => j).filter(j => compte(i, j) && DATES[j].full <= JUSQUA && DATES[j].full >= debut(i));
     const venu = js.filter(j => P[j]).length, jd = js.filter(j => isDisp(i, j) && !P[j]), dispenses = jd.length;
-    const hors = DATES.filter((dt, j) => P[j] && !dt.off && dt.full <= JUSQUA && dt.full >= debut(i) && !js.includes(j)).length;
+    const jh = DATES.map((_, j) => j).filter(j => P[j] && !DATES[j].off && DATES[j].full <= JUSQUA && DATES[j].full >= debut(i) && !js.includes(j)), hors = jh.length, total = venu + hors;
     const mois = {};
-    js.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0, 0])[1]++; if (P[j]) mois[k][0]++; else if (isDisp(i, j)) mois[k][2]++; });
+    js.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0, 0, 0])[1]++; if (P[j]) mois[k][0]++; else if (isDisp(i, j)) mois[k][2]++; });
+    jh.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0, 0, 0])[3]++; });
     // Periodes de dispense : seances comptees qui se suivent
     const periodes = [];
     js.slice().sort((a, b) => DATE_ORDER.indexOf(a) - DATE_ORDER.indexOf(b)).forEach((j, r, o) => {
       if (!jd.includes(j)) return;
       if (r && jd.includes(o[r - 1])) { const z = periodes[periodes.length - 1]; z[1] = j; z[2]++; } else periodes.push([j, j, 1]);
     });
-    const reste = js.length - dispenses, pctHors = dispenses && reste ? Math.round(venu / reste * 100) : null;
+    const reste = js.length - dispenses, pctHors = dispenses && reste ? Math.min(100, Math.round(total / reste * 100)) : null;
     const si = ligne(sw), ep = [], jours = new Set();
     if (si >= 0) ORD.forEach(e => {
       const tout = (PERF_H[si] && PERF_H[si][e]) || [], h = tout.filter(x => iso(x.d) <= FIN), b = best(h) || (tout.length ? null : PERF_SW[si].p[e]);
@@ -3317,7 +3320,7 @@ function ccClearResults() {
       const bs = best(s), ba = best(av);
       ep.push({ e: E[e], b, bs, ba, gain: bs && ba ? cs(bs.t) - cs(ba.t) : null, rec: !!bs && (!ba || bs.p > ba.p || cs(bs.t) < cs(ba.t)) });
     });
-    return { sw, js, venu, hors, dispenses, periodes, pctHors, mois, ep, comp: jours.size, pct: js.length ? Math.round(venu / js.length * 100) : null,
+    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, ep, comp: jours.size, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null,
       progres: ep.filter(x => x.gain !== null && x.gain < 0).length };
   }
   const coul = p => pctColorOf(p === null ? 0 : p, p !== null);
@@ -3349,15 +3352,15 @@ function ccClearResults() {
     const s = n => n > 1 ? 's' : '', jour = j => DATES[j].d, abs = b.js.length - b.venu;
     const bloc = !b.dispenses ? '' : `<div class="bil-db"><strong>${b.sw.g === 'F' ? 'Dispensée' : 'Dispensé'} sur ${b.dispenses} séance${s(b.dispenses)}</strong>
       ${b.periodes.map(z => (DATES[z[0]].full === DATES[z[1]].full ? 'Le ' + jour(z[0]) : 'Du ' + jour(z[0]) + ' au ' + jour(z[1])) + (z[2] > 1 ? ` (${z[2]} séances)` : '')).join(' · ')}<br>
-      ${abs} absence${s(abs)} au total, dont <b>${b.dispenses} en dispense</b> et ${abs - b.dispenses} hors dispense.${b.pctHors !== null ? `<br>Présence sans compter les dispenses : <b>${b.pctHors}%</b>` : ''}</div>`;
-    const infos = [b.hors ? `${b.hors} séance${b.hors > 1 ? 's' : ''} suivie${b.hors > 1 ? 's' : ''} hors des jours comptés` : ''].filter(Boolean).join(' · ');
+      ${abs} absence${s(abs)} aux séances prévues, dont <b>${b.dispenses} en dispense</b> et ${abs - b.dispenses} hors dispense.${b.pctHors !== null ? `<br>Présence sans compter les dispenses : <b>${b.pctHors}%</b>` : ''}</div>`;
+    const infos = b.hors ? `${b.hors} séance${s(b.hors)} supplémentaire${s(b.hors)}, en dehors des jours prévus, ajoutée${s(b.hors)} aux présences.` : '';
     const evo = x => !x.bs ? '–' : x.gain === null ? '1re fois' : `<span class="${x.gain < 0 ? 'bil-up' : x.gain > 0 ? 'bil-dn' : ''}">${x.gain < 0 ? '−' : x.gain > 0 ? '+' : ''}${(Math.abs(x.gain) / 100).toFixed(2).replace('.', ',')} s</span>`;
     return `<section class="bil-f"><div class="bil-ti">Bilan de fin d’année 2026 · Première moitié de saison</div><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
       <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${JUSQUA.split('-').reverse().join('/')}</div>
-      <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.venu} / ${b.js.length}</strong>séances suivies</div>
+      <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.total}</strong>séance${s(b.total)} suivie${s(b.total)} pour ${b.js.length} prévue${s(b.js.length)}${b.hors ? `, dont <b>${b.hors} en plus</b>` : ''}</div>
       <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div>${b.comp ? `<strong>${b.progres}</strong>épreuve${b.progres > 1 ? 's' : ''} en progrès cette saison` : `<strong class="bil-nc">Pas de progrès à mesurer</strong>${b.ep.length ? 'aucune course cette saison' : 'aucune course pour l’instant'}`}</div></div>${bloc}
-      <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v, t, d] = b.mois[k], p = Math.round(v / t * 100), c = coul(t > d ? Math.round(v / (t - d) * 100) : null);
-        return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${v / t * 100}%;background:${c}"></u><u class="d" style="width:${d / t * 100}%"></u></i><span>${v} / ${t} ${d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
+      <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v0, t, d, x] = b.mois[k], v = v0 + x, p = t ? Math.min(100, Math.round(v / t * 100)) : 100, c = coul(t > d ? Math.min(100, Math.round(v / (t - d) * 100)) : v ? 100 : null), lv = t ? Math.min(v, t - d) / t * 100 : 100;
+        return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${lv}%;background:${c}"></u><u class="d" style="width:${t ? d / t * 100 : 0}%"></u></i><span>${!t ? `${v} en plus` : `${v} / ${t} `}${!t ? '' : d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
       ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
       ${infos ? `<p class="bil-note">${infos}</p>` : ''}
       <h3>Performances (bassin 25 m)</h3>${b.ep.length ? `<p class="bil-note">Meilleures épreuves aux points : <b>${top.map(x => `${x.e} (${x.b.p} pts)`).join(', ')}</b></p>
