@@ -354,6 +354,13 @@ body.dispmode td.pres-cell.disp:hover .cell-inner{background:linear-gradient(135
       <div class="card-desc">Objectif France 2027 · nés 2014 &amp; 2015 · normes provisoires</div>
       <span class="card-btn" style="display:block;text-align:center;">Accéder →</span>
     </div>
+    <!-- Bilans -->
+    <a class="card card-bilan" href="#" onclick="openBilans(); return false;">
+      <div class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></svg></div>
+      <div class="card-title">BILANS</div>
+      <div class="card-desc">Bilan de chaque nageur · Présences et performances</div>
+      <span class="card-btn" style="display:block;text-align:center;">Accéder →</span>
+    </a>
   </div>
   <div class="footer">Club de natation de Bourg · 5 rue La Fontaine · 01000 Bourg-en-Bresse</div>
   <div style="text-align:center;font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px;">v1 · 28/06/2026</div>
@@ -1853,5 +1860,243 @@ function ccLiveStart() {
 function ccLiveToggle() { ccLiveStart(); }
 ccSelectProg('95001');
 </script>
+<!-- ===== BILANS (liste de tous les nageurs + fiche bilan) ===== -->
+<style>
+.card-bilan .card-icon{background:linear-gradient(135deg,#0d9488,#115e59);box-shadow:0 4px 14px rgba(13,148,136,0.45);}
+.card-bilan .card-btn{background:#0f766e;color:#fff;}
+#bilan-overlay{display:none;position:fixed;inset:0;z-index:9998;overflow-y:auto;background:#f1f5f9;font-family:'Nunito','Segoe UI',Arial,sans-serif;color:#1e293b;text-align:left;}
+#bilan-overlay .bil-in{max-width:900px;margin:0 auto;padding:18px 14px 60px;}
+.bil-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px;}
+.bil-tools input{flex:1;min-width:180px;font:inherit;font-size:16px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;}
+.bil-b{font:inherit;font-size:14px;font-weight:700;padding:9px 16px;border-radius:10px;border:1px solid #0f766e;background:#fff;color:#0f766e;cursor:pointer;}
+.bil-b.p{background:#0f766e;color:#fff;}
+.bil-note{font-size:13px;color:#64748b;line-height:1.5;margin:8px 2px;}
+.bil-warn{font-size:13px;font-weight:700;color:#92400e;background:#fef3c7;border-radius:10px;padding:9px 12px;margin:8px 0;}
+.bil-grp{font-size:14px;font-weight:800;margin:20px 2px 8px;}
+.bil-row{display:flex;width:100%;align-items:center;gap:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:11px 14px;margin-bottom:6px;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+.bil-row:hover{border-color:#0f766e;}
+.bil-row b{flex:1;min-width:0;font-size:15px;}
+.bil-m{flex:none;width:86px;text-align:right;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;}
+.bil-m small{display:block;font-size:11px;font-weight:600;color:#64748b;}
+.bil-f{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin-top:12px;}
+.bil-f h2{font-size:22px;font-weight:800;line-height:1.2;}
+.bil-f h3{font-size:15px;font-weight:800;margin:22px 0 8px;}
+.bil-sub{font-size:13px;color:#64748b;margin-top:2px;}
+.bil-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
+.bil-k div{background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.3;}
+.bil-k strong{display:block;font-size:22px;color:#1e293b;font-variant-numeric:tabular-nums;}
+.bil-mo{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:5px;}
+.bil-mo span:first-child{width:84px;}
+.bil-mo i{flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden;}
+.bil-mo i u{display:block;height:100%;border-radius:5px;}
+.bil-mo span:last-child{width:96px;text-align:right;font-variant-numeric:tabular-nums;}
+.bil-tw{overflow-x:auto;}
+.bil-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+.bil-t th,.bil-t td{border-left:none;border-right:none;min-width:0;width:auto;text-transform:none;letter-spacing:0;}
+.bil-t th{position:static;background:none;color:#475569;font-size:12px;font-weight:700;text-align:left;padding:6px 8px;border-bottom:2px solid #e2e8f0;white-space:nowrap;}
+.bil-t td{padding:7px 8px;border-bottom:1px solid #f1f5f9;white-space:nowrap;text-align:left;}
+.bil-t .bil-pt{display:inline-block;min-width:42px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:700;}
+.bil-up{color:#15803d;font-weight:700;}.bil-dn{color:#b91c1c;font-weight:700;}
+.bil-obs{display:none;}
+.bil-ed textarea{display:block;width:100%;min-height:130px;font:inherit;font-size:16px;line-height:1.5;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;resize:vertical;}
+.bil-ed textarea:focus{outline:2px solid #0f766e;border-color:#0f766e;}
+.bil-ed textarea:disabled{background:#f1f5f9;}
+.bil-etat{font-size:13px;font-weight:700;color:#64748b;min-height:20px;margin-top:6px;}
+.bil-etat.ko{color:#b91c1c;}
+.bil-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;}
+#bil-print{display:none;}
+@media (max-width:640px){
+  .bil-k{grid-template-columns:repeat(2,1fr);}
+  .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m small{font-size:10px;}
+  .bil-f{padding:16px 12px;}
+}
+@media print{
+  @page{size:A4;margin:12mm;}
+  body.bil-pr{display:block!important;padding:0!important;background:#fff!important;min-height:0!important;overflow:visible!important;}
+  body.bil-pr::before{display:none!important;}
+  body.bil-pr>*:not(#bil-print){display:none!important;}
+  body.bil-pr #bil-print{display:block;font-family:'Nunito','Segoe UI',Arial,sans-serif;color:#1e293b;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  #bil-print .bil-f{border:none;border-radius:0;padding:0;margin:0;break-after:page;}
+  #bil-print .bil-f:last-child{break-after:auto;}
+  #bil-print .bil-k{grid-template-columns:repeat(4,1fr);}
+  #bil-print .bil-t{font-size:12px;}#bil-print .bil-t th,#bil-print .bil-t td{padding:4px 6px;}
+  #bil-print .bil-obs{display:block;break-inside:avoid;}
+  #bil-print .bil-obs p:not(.bil-txt){border-bottom:1px solid #94a3b8;height:28px;}
+}
+</style>
+<div id="bilan-overlay">
+  <div class="header" style="position:sticky;top:0;">
+    <a href="#" id="bil-back" class="back-btn" onclick="bilanBack(); return false;">Accueil</a>
+    <div class="header-text">
+      <div class="header-title">BENJAMINS · CN Bourg-en-Bresse</div>
+      <div class="header-subtitle">Bilans – Saison 2026–2027</div>
+    </div>
+  </div>
+  <div class="bil-in" id="bil-body"></div>
+</div>
+<div id="bil-print"></div>
+<script>
+// Les bilans sont calcules a l'ouverture a partir de SWIMMERS, des presences et des performances :
+// rien a ressaisir, un nageur ajoute dans SWIMMERS apparait tout seul.
+(function () {
+  const PERF_SW = mppSwimmers, PERF_H = mppHistory;
+  const SAISON = '2026-09-01';
+  // Seances comptees dans le % (memes regles que le tableau de presence)
+  const compte = (i, j) => !DATES[j].off && (relevantDaysFor(i).includes(DATES[j].day) || !!DATES[j].stage);
+  const debut = i => startDateFor(i);
+  const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const mots = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[\s-]+/).filter(Boolean);
+  const cs = t => { const a = t.split(':'); return Math.round((+a[0] * 60 + +a[1]) * 100); };
+  const iso = d => d ? d.split('/').reverse().join('-') : '';
+  const best = l => l.length ? l.reduce((a, b) => (b.p > a.p || (b.p === a.p && cs(b.t) < cs(a.t))) ? b : a) : null;
+  // Observations : enregistrees sur le serveur par nom de nageur. Un texte pas encore envoye reste
+  // en brouillon sur l'appareil et repart a la prochaine ouverture.
+  const NOTES_URL = '/api/notes?group=benjamins', BROUILLON = 'cnbb_bilans_brouillons_benjamins';
+  let notes = {}, notesOk = false, attente = {}, minuteur = null, file = Promise.resolve();
+  try { attente = JSON.parse(localStorage.getItem(BROUILLON)) || {}; } catch (e) {}
+  const garder = () => { try { localStorage.setItem(BROUILLON, JSON.stringify(attente)); } catch (e) {} };
+  function etat(t, ko) { const e = $('bil-etat'); if (e) { e.textContent = t; e.classList.toggle('ko', !!ko); } }
+  async function chargerNotes() {
+    try {
+      const r = await fetch(NOTES_URL, { cache: 'no-store' });
+      if (!r.ok) throw new Error('status ' + r.status);
+      notes = Object.assign({}, (await r.json()).notes, attente);
+      notesOk = true;
+      envoyer();
+    } catch (e) { notesOk = false; }
+  }
+  function envoyer() {
+    clearTimeout(minuteur);
+    file = file.then(async () => {
+      for (const nom of Object.keys(attente)) {
+        const texte = attente[nom];
+        try {
+          const r = await fetch(NOTES_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, texte }) });
+          if (!r.ok) throw new Error('status ' + r.status);
+          if (attente[nom] === texte) { delete attente[nom]; garder(); }
+        } catch (e) { etat('Pas encore envoyé : le texte est gardé sur cet appareil. Vérifiez la connexion.', true); return; }
+      }
+      if (!Object.keys(attente).length) etat('Enregistré');
+    });
+    return file;
+  }
+  window.bilanNote = function (texte) {
+    const nom = SWIMMERS[courant].n;
+    notes[nom] = attente[nom] = texte;
+    garder();
+    etat('Enregistrement…');
+    clearTimeout(minuteur);
+    minuteur = setTimeout(envoyer, 800);
+  };
+  window.bilanRecharger = async function () { await chargerNotes(); if (courant !== null) window.bilanOpen(courant, true); };
+  window.addEventListener('online', () => { if (Object.keys(attente).length) envoyer(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && Object.keys(attente).length) envoyer(); });
+  function editeur(i) {
+    return `<section class="bil-f bil-ed"><h3 style="margin-top:0"><label for="bil-note">Observations de l’entraîneur</label></h3>
+      <textarea id="bil-note" maxlength="5000" placeholder="Points forts, axes de travail, objectifs…" oninput="bilanNote(this.value)"${notesOk ? '' : ' disabled'}>${esc(notes[SWIMMERS[i].n] || '')}</textarea>
+      <div class="bil-etat" id="bil-etat" role="status"></div>${notesOk ? '' : '<div class="bil-warn">Impossible de charger les observations pour l’instant.</div><button type="button" class="bil-b" onclick="bilanRecharger()">Réessayer</button>'}</section>`;
+  }
+  let courant = null, filtre = '', scrollListe = 0;
+
+  // Nom du tableau de presence -> ligne des performances (les noms FFN sont parfois plus longs)
+  function ligne(sw) {
+    const m = mots(sw.n);
+    return PERF_SW.findIndex(x => { const k = mots(x.n); return x.g === sw.g && x.y === sw.y && m.every(w => k.includes(w)); });
+  }
+  function bilan(i) {
+    const sw = SWIMMERS[i], P = presence[i] || [];
+    const js = DATES.map((_, j) => j).filter(j => compte(i, j) && DATES[j].full <= TODAY && DATES[j].full >= debut(i));
+    const venu = js.filter(j => P[j]).length, dispenses = js.filter(j => isDisp(i, j)).length;
+    const hors = DATES.filter((dt, j) => P[j] && !dt.off && dt.full <= TODAY && dt.full >= debut(i) && !js.includes(j)).length;
+    const mois = {};
+    js.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0])[1]++; if (P[j]) mois[k][0]++; });
+    const si = ligne(sw), ep = [], jours = new Set();
+    if (si >= 0) ORD.forEach(e => {
+      const h = (PERF_H[si] && PERF_H[si][e]) || [], b = best(h) || PERF_SW[si].p[e];
+      if (!b) return;
+      const s = h.filter(x => iso(x.d) >= SAISON), av = h.filter(x => iso(x.d) < SAISON);
+      s.forEach(x => jours.add(x.d));
+      const bs = best(s), ba = best(av);
+      ep.push({ e: E[e], b, bs, ba, gain: bs && ba ? cs(bs.t) - cs(ba.t) : null, rec: !!bs && (!ba || bs.p > ba.p || cs(bs.t) < cs(ba.t)) });
+    });
+    return { sw, js, venu, hors, dispenses, mois, ep, comp: jours.size, pct: js.length ? Math.round(venu / js.length * 100) : null,
+      progres: ep.filter(x => x.gain !== null && x.gain < 0).length };
+  }
+  const coul = p => pctColorOf(p === null ? 0 : p, p !== null);
+  const pct = p => p === null ? '–' : p + '%';
+
+  function liste() {
+    courant = null;
+    $('bil-back').textContent = 'Accueil';
+    $('bil-body').innerHTML = `<div class="bil-tools"><input id="bil-q" type="search" placeholder="Chercher un nageur" aria-label="Chercher un nageur" value="${esc(filtre)}">
+      <button type="button" class="bil-b" onclick="bilanPrint(true)">Imprimer tous les bilans</button></div>
+      ${syncOk ? '' : '<div class="bil-warn">Présences non synchronisées : les chiffres viennent de la copie enregistrée sur cet appareil.</div>'}
+      <p class="bil-note">${SWIMMERS.length} nageurs. Touchez un nom pour ouvrir son bilan.</p><div id="bil-l"></div>`;
+    $('bil-q').addEventListener('input', e => { filtre = e.target.value; lignes(); });
+    lignes();
+  }
+  function lignes() {
+    const q = mots(filtre).join(' '), g = {};
+    SWIMMERS.forEach((s, i) => { if (mots(s.n).join(' ').includes(q)) (g[s.y + s.g] = g[s.y + s.g] || []).push(i); });
+    $('bil-l').innerHTML = Object.keys(g).sort().map(k => {
+      const l = g[k].sort((a, b) => SWIMMERS[a].n.localeCompare(SWIMMERS[b].n, 'fr'));
+      return `<div class="bil-grp" style="color:${GROUP_COLORS[k.slice(4) + k.slice(0, 4)]}">${k[4] === 'F' ? 'Filles' : 'Garçons'} ${k.slice(0, 4)} (${l.length})</div>` + l.map(i => {
+        const b = bilan(i);
+        return `<button type="button" class="bil-row" onclick="bilanOpen(${i})"><b>${esc(b.sw.n)}${(notes[b.sw.n] || '').trim() ? ' <span title="Observations écrites">✏️</span>' : ''}</b><span class="bil-m" style="color:${coul(b.pct)}">${pct(b.pct)}<small>présence</small></span><span class="bil-m">${b.ep.length}<small>épreuves</small></span><span class="bil-m">${b.progres}<small>en progrès</small></span></button>`;
+      }).join('');
+    }).join('') || '<p class="bil-note">Aucun nageur trouvé.</p>';
+  }
+  function fiche(i) {
+    const b = bilan(i), top = b.ep.slice().sort((x, y) => y.b.p - x.b.p).slice(0, 3);
+    const avecD = b.dispenses && b.js.length > b.dispenses ? Math.round(b.js.filter(j => presence[i][j] && !isDisp(i, j)).length / (b.js.length - b.dispenses) * 100) : null;
+    const infos = [b.dispenses ? `${b.dispenses} dispense${b.dispenses > 1 ? 's' : ''}${avecD !== null ? ` (${avecD}% en les retirant)` : ''}` : '', b.hors ? `${b.hors} séance${b.hors > 1 ? 's' : ''} suivie${b.hors > 1 ? 's' : ''} hors des jours comptés` : ''].filter(Boolean).join(' · ');
+    const evo = x => !x.bs ? '–' : x.gain === null ? '1re fois' : `<span class="${x.gain < 0 ? 'bil-up' : x.gain > 0 ? 'bil-dn' : ''}">${x.gain < 0 ? '−' : x.gain > 0 ? '+' : ''}${(Math.abs(x.gain) / 100).toFixed(2).replace('.', ',')} s</span>`;
+    return `<section class="bil-f"><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
+      <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${TODAY.split('-').reverse().join('/')}</div>
+      <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.venu} / ${b.js.length}</strong>séances suivies</div>
+      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div><strong>${b.progres}</strong>épreuve${b.progres > 1 ? 's' : ''} en progrès cette saison</div></div>
+      <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v, t] = b.mois[k], p = Math.round(v / t * 100);
+        return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${p}%;background:${coul(p)}"></u></i><span>${v} / ${t} (${p}%)</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
+      ${infos ? `<p class="bil-note">${infos}</p>` : ''}
+      <h3>Performances (bassin 25 m)</h3>${b.ep.length ? `<p class="bil-note">Meilleures épreuves aux points : <b>${top.map(x => `${x.e} (${x.b.p} pts)`).join(', ')}</b></p>
+      <div class="bil-tw"><table class="bil-t"><thead><tr><th>Épreuve</th><th>Record</th><th>Points</th><th>Date</th><th>Avant sept. 2026</th><th>Cette saison</th><th>Évolution</th></tr></thead><tbody>${b.ep.map(x => { const c = pc(x.b.p);
+        return `<tr><td><b>${x.e}</b></td><td><b>${x.b.t}</b></td><td><span class="bil-pt" style="background:${c.bg};color:${c.tx}">${x.b.p}</span></td><td>${x.b.d || '–'}</td><td>${x.ba ? x.ba.t : '–'}</td><td>${x.bs ? x.bs.t : '–'}</td><td>${evo(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="bil-note">Aucune performance enregistrée pour l’instant.</p>'}
+      <div class="bil-obs"><h3>Observations de l’entraîneur</h3>${(notes[b.sw.n] || '').trim() ? `<p class="bil-txt">${esc(notes[b.sw.n].trim())}</p>` : '<p></p><p></p><p></p><p></p>'}</div></section>`;
+  }
+  window.openBilans = async function () {
+    $('bilan-overlay').style.display = 'block';
+    $('accueil-page').style.display = 'none';
+    document.querySelector('.btn-accueil').style.display = 'none';
+    $('bil-body').innerHTML = '<p class="bil-note">Chargement des présences…</p>';
+    await Promise.all([presence.length ? null : loadState(), chargerNotes()]);
+    liste();
+  };
+  window.bilanOpen = function (i, garde) {
+    if (!garde) scrollListe = $('bilan-overlay').scrollTop;
+    courant = i;
+    $('bil-back').textContent = '← Liste';
+    $('bil-body').innerHTML = `<div class="bil-tools"><button type="button" class="bil-b p" onclick="bilanPrint(false)">Imprimer ce bilan</button></div>` + fiche(i) + editeur(i);
+    if (Object.keys(attente).length) envoyer();
+    if (!garde) $('bilan-overlay').scrollTop = 0;
+  };
+  window.bilanBack = function () {
+    if (Object.keys(attente).length) envoyer();
+    if (courant !== null) { liste(); $('bilan-overlay').scrollTop = scrollListe; return; }
+    $('bilan-overlay').style.display = 'none';
+    $('accueil-page').style.display = 'block';
+    document.querySelector('.btn-accueil').style.display = 'flex';
+  };
+  window.bilanPrint = function (tous) {
+    const l = tous ? SWIMMERS.map((_, i) => i).sort((a, b) => SWIMMERS[a].n.localeCompare(SWIMMERS[b].n, 'fr')) : [courant];
+    $('bil-print').innerHTML = l.map(fiche).join('');
+    document.body.classList.add('bil-pr');
+    window.print();
+  };
+  window.addEventListener('afterprint', () => { document.body.classList.remove('bil-pr'); $('bil-print').innerHTML = ''; });
+})();
+</script>
+
 </body>
 </html>
