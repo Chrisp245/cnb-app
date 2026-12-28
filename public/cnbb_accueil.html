@@ -654,7 +654,7 @@ body.dispmode td.pres-cell.disp:hover .cell-inner{background:linear-gradient(135
     <a class="card card-bilan" href="#" onclick="openBilans(); return false;">
       <div class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></svg></div>
       <div class="card-title">BILANS</div>
-      <div class="card-desc">Bilan de chaque nageur · Présences et performances</div>
+      <div class="card-desc">Fin d’année 2026 · Première moitié de saison · Un bilan par nageur</div>
       <span class="card-btn" style="display:block;text-align:center;">Accéder →</span>
     </a>
   </div>
@@ -3157,6 +3157,7 @@ function ccClearResults() {
 .bil-f{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin-top:12px;}
 .bil-f h2{font-size:22px;font-weight:800;line-height:1.2;}
 .bil-f h3{font-size:15px;font-weight:800;margin:22px 0 8px;}
+.bil-ti{font-size:14px;font-weight:800;color:#0f766e;margin-bottom:6px;}
 .bil-sub{font-size:13px;color:#64748b;margin-top:2px;}
 .bil-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
 .bil-k div{background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.3;}
@@ -3205,7 +3206,7 @@ function ccClearResults() {
     <a href="#" id="bil-back" class="back-btn" onclick="bilanBack(); return false;">Accueil</a>
     <div class="header-text">
       <div class="header-title">AVENIRS · CN Bourg-en-Bresse</div>
-      <div class="header-subtitle">Bilans – Saison 2026–2027</div>
+      <div class="header-subtitle">Bilan de fin d’année 2026 · 1re moitié de saison</div>
     </div>
   </div>
   <div class="bil-in" id="bil-body"></div>
@@ -3217,6 +3218,8 @@ function ccClearResults() {
 (function () {
   const PERF_SW = swimmers, PERF_H = history;
   const SAISON = '2026-09-01';
+  // Bilan de fin d'annee 2026 (1re moitie de saison) : tout s'arrete a la seance du 2 janvier 2027 incluse
+  const FIN = '2027-01-02', JUSQUA = TODAY < FIN ? TODAY : FIN;
   // Seances comptees dans le % (memes regles que le tableau de presence)
   const compte = (i, j) => !isExcluded(j, SWIMMERS[i].y);
   const debut = i => PCT_START[SWIMMERS[i].n] || '';
@@ -3283,14 +3286,14 @@ function ccClearResults() {
   }
   function bilan(i) {
     const sw = SWIMMERS[i], P = presence[i] || [];
-    const js = DATES.map((_, j) => j).filter(j => compte(i, j) && DATES[j].full <= TODAY && DATES[j].full >= debut(i));
+    const js = DATES.map((_, j) => j).filter(j => compte(i, j) && DATES[j].full <= JUSQUA && DATES[j].full >= debut(i));
     const venu = js.filter(j => P[j]).length, dispenses = js.filter(j => isDisp(i, j)).length;
-    const hors = DATES.filter((dt, j) => P[j] && !dt.off && dt.full <= TODAY && dt.full >= debut(i) && !js.includes(j)).length;
+    const hors = DATES.filter((dt, j) => P[j] && !dt.off && dt.full <= JUSQUA && dt.full >= debut(i) && !js.includes(j)).length;
     const mois = {};
     js.forEach(j => { const k = DATES[j].full.slice(0, 7); (mois[k] = mois[k] || [0, 0])[1]++; if (P[j]) mois[k][0]++; });
     const si = ligne(sw), ep = [], jours = new Set();
     if (si >= 0) ORD.forEach(e => {
-      const h = (PERF_H[si] && PERF_H[si][e]) || [], b = best(h) || PERF_SW[si].p[e];
+      const tout = (PERF_H[si] && PERF_H[si][e]) || [], h = tout.filter(x => iso(x.d) <= FIN), b = best(h) || (tout.length ? null : PERF_SW[si].p[e]);
       if (!b) return;
       const s = h.filter(x => iso(x.d) >= SAISON), av = h.filter(x => iso(x.d) < SAISON);
       s.forEach(x => jours.add(x.d));
@@ -3309,7 +3312,7 @@ function ccClearResults() {
     $('bil-body').innerHTML = `<div class="bil-tools"><input id="bil-q" type="search" placeholder="Chercher un nageur" aria-label="Chercher un nageur" value="${esc(filtre)}">
       <button type="button" class="bil-b" onclick="bilanPrint(true)">Imprimer tous les bilans</button></div>
       ${syncOk ? '' : '<div class="bil-warn">Présences non synchronisées : les chiffres viennent de la copie enregistrée sur cet appareil.</div>'}
-      <p class="bil-note">${SWIMMERS.length} nageurs. Touchez un nom pour ouvrir son bilan.</p><div id="bil-l"></div>`;
+      <p class="bil-note"><b>Bilan de fin d’année 2026, première moitié de saison</b> (de septembre au 2 janvier inclus). ${SWIMMERS.length} nageurs. Touchez un nom pour ouvrir son bilan.</p><div id="bil-l"></div>`;
     $('bil-q').addEventListener('input', e => { filtre = e.target.value; lignes(); });
     lignes();
   }
@@ -3329,8 +3332,8 @@ function ccClearResults() {
     const avecD = b.dispenses && b.js.length > b.dispenses ? Math.round(b.js.filter(j => presence[i][j] && !isDisp(i, j)).length / (b.js.length - b.dispenses) * 100) : null;
     const infos = [b.dispenses ? `${b.dispenses} dispense${b.dispenses > 1 ? 's' : ''}${avecD !== null ? ` (${avecD}% en les retirant)` : ''}` : '', b.hors ? `${b.hors} séance${b.hors > 1 ? 's' : ''} suivie${b.hors > 1 ? 's' : ''} hors des jours comptés` : ''].filter(Boolean).join(' · ');
     const evo = x => !x.bs ? '–' : x.gain === null ? '1re fois' : `<span class="${x.gain < 0 ? 'bil-up' : x.gain > 0 ? 'bil-dn' : ''}">${x.gain < 0 ? '−' : x.gain > 0 ? '+' : ''}${(Math.abs(x.gain) / 100).toFixed(2).replace('.', ',')} s</span>`;
-    return `<section class="bil-f"><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
-      <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${TODAY.split('-').reverse().join('/')}</div>
+    return `<section class="bil-f"><div class="bil-ti">Bilan de fin d’année 2026 · Première moitié de saison</div><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
+      <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${JUSQUA.split('-').reverse().join('/')}</div>
       <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.venu} / ${b.js.length}</strong>séances suivies</div>
       <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div><strong>${b.progres}</strong>épreuve${b.progres > 1 ? 's' : ''} en progrès cette saison</div></div>
       <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v, t] = b.mois[k], p = Math.round(v / t * 100);
