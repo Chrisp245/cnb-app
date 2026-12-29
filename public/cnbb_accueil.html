@@ -3144,6 +3144,14 @@ function ccClearResults() {
 .card-bilan .card-btn{background:#0f766e;color:#fff;}
 #bilan-overlay{display:none;position:fixed;inset:0;z-index:9998;overflow-y:auto;background:#f1f5f9;font-family:'Nunito','Segoe UI',Arial,sans-serif;color:#1e293b;text-align:left;}
 #bilan-overlay .bil-in{max-width:900px;margin:0 auto;padding:18px 14px 60px;}
+.bil-iv{display:flex;align-items:center;gap:4px 10px;font-size:13px;margin-bottom:8px;flex-wrap:wrap;}
+.bil-iv>span{width:110px;}
+.bil-iv>strong{width:64px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;}
+.bil-iv>div{display:flex;flex:1;gap:3px;min-width:280px;}
+.bil-iv button{flex:1;min-width:0;height:34px;padding:0;border:none;border-bottom:4px solid var(--c);border-radius:6px;background:#e2e8f0;color:#475569;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.bil-iv button.on{background:var(--c);color:var(--t);}
+.bil-iv button[aria-pressed=true]{outline:2px solid #1e293b;outline-offset:1px;}
+.bil-iv button:disabled{cursor:default;opacity:.6;}
 .bil-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px;}
 .bil-tools input{flex:1;min-width:180px;font:inherit;font-size:16px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;}
 .bil-b{font:inherit;font-size:14px;font-weight:700;padding:9px 16px;border-radius:10px;border:1px solid #0f766e;background:#fff;color:#0f766e;cursor:pointer;}
@@ -3167,11 +3175,8 @@ function ccClearResults() {
 .bil-mo i u.d,.bil-lg i.d{background:repeating-linear-gradient(135deg,#dc2626 0 3px,#fecaca 3px 6px)!important;}
 .bil-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#475569;margin-top:8px;}
 .bil-lg i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-right:5px;}
-.bil-k strong.bil-nc{font-size:16px;line-height:1.3;margin-bottom:3px;}
-.bil-m.bil-nc{font-size:13px;font-weight:700;color:#64748b;}
-.bil-m.bil-nc.w{width:184px;}
 .bil-sub{font-size:13px;color:#64748b;margin-top:2px;}
-.bil-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
+.bil-k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
 .bil-k div{background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.3;}
 .bil-k strong{display:block;font-size:22px;color:#1e293b;font-variant-numeric:tabular-nums;}
 .bil-mo{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:5px;}
@@ -3179,13 +3184,6 @@ function ccClearResults() {
 .bil-mo i{display:flex;flex:1;height:10px;border-radius:5px;background:#e2e8f0;overflow:hidden;}
 .bil-mo i u{display:block;height:100%;}
 .bil-mo span:last-child{width:112px;text-align:right;font-variant-numeric:tabular-nums;}
-.bil-tw{overflow-x:auto;}
-.bil-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
-.bil-t th,.bil-t td{border-left:none;border-right:none;min-width:0;width:auto;text-transform:none;letter-spacing:0;}
-.bil-t th{position:static;background:none;color:#475569;font-size:12px;font-weight:700;text-align:left;padding:6px 8px;border-bottom:2px solid #e2e8f0;white-space:nowrap;}
-.bil-t td{padding:7px 8px;border-bottom:1px solid #f1f5f9;white-space:nowrap;text-align:left;}
-.bil-t .bil-pt{display:inline-block;min-width:42px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:700;}
-.bil-up{color:#15803d;font-weight:700;}.bil-dn{color:#b91c1c;font-weight:700;}
 .bil-obs{display:none;}
 .bil-ed textarea{display:block;width:100%;min-height:130px;font:inherit;font-size:16px;line-height:1.5;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;resize:vertical;}
 .bil-ed textarea:focus{outline:2px solid #0f766e;border-color:#0f766e;}
@@ -3195,9 +3193,10 @@ function ccClearResults() {
 .bil-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;}
 #bil-print{display:none;}
 @media (max-width:640px){
-  .bil-k{grid-template-columns:repeat(2,1fr);}
-  .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m.bil-nc{font-size:11px;}.bil-m.bil-nc.w{width:130px;}.bil-m small{font-size:10px;}
+  .bil-k{gap:6px;}.bil-k div{padding:8px;}
+  .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m small{font-size:10px;}
   .bil-f{padding:16px 12px;}
+  .bil-iv>span{flex:1;}.bil-iv>div{order:3;flex:1 0 100%;min-width:0;}.bil-iv button{height:40px;}
 }
 @media print{
   @page{size:A4;margin:12mm;}
@@ -3207,8 +3206,9 @@ function ccClearResults() {
   body.bil-pr #bil-print{display:block;font-family:'Nunito','Segoe UI',Arial,sans-serif;color:#1e293b;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   #bil-print .bil-f{border:none;border-radius:0;padding:0;margin:0;break-after:page;}
   #bil-print .bil-f:last-child{break-after:auto;}
-  #bil-print .bil-k{grid-template-columns:repeat(4,1fr);}
-  #bil-print .bil-t{font-size:12px;}#bil-print .bil-t th,#bil-print .bil-t td{padding:2px 6px;}#bil-print .bil-t .bil-pt{padding:0 6px;}#bil-print .bil-f h3{margin:12px 0 5px;}#bil-print .bil-k{margin-top:10px;}#bil-print .bil-k div{padding:7px 10px;}#bil-print .bil-db{margin-top:8px;padding:8px 12px;font-size:13px;line-height:1.4;}#bil-print .bil-mo{margin-bottom:2px;}#bil-print .bil-note{margin:4px 2px;}
+  #bil-print .bil-k{grid-template-columns:repeat(3,1fr);}
+  #bil-print .bil-f h3{margin:12px 0 5px;}#bil-print .bil-k{margin-top:10px;}#bil-print .bil-k div{padding:7px 10px;}#bil-print .bil-db{margin-top:8px;padding:8px 12px;font-size:13px;line-height:1.4;}#bil-print .bil-mo{margin-bottom:2px;}#bil-print .bil-note{margin:4px 2px;}
+  #bil-print .bil-iv{margin-bottom:5px;flex-wrap:nowrap;}#bil-print .bil-iv>span{flex:none;width:110px;}#bil-print .bil-iv>div{order:0;flex:1;}#bil-print .bil-iv button{height:22px;border-bottom-width:3px;opacity:1;}#bil-print .bil-iv+.bil-note,#bil-print .bil-etat{display:none;}
   #bil-print .bil-obs{display:block;break-inside:avoid;}
   #bil-print .bil-obs p:not(.bil-txt){border-bottom:1px solid #94a3b8;height:25px;}
 }
@@ -3225,7 +3225,7 @@ function ccClearResults() {
 </div>
 <div id="bil-print"></div>
 <script>
-// Les bilans sont calcules a l'ouverture a partir de SWIMMERS, des presences et des performances :
+// Les bilans sont calcules a l'ouverture a partir de SWIMMERS, des presences et des jours de competition :
 // rien a ressaisir, un nageur ajoute dans SWIMMERS apparait tout seul.
 (function () {
   const PERF_SW = swimmers, PERF_H = history;
@@ -3239,16 +3239,14 @@ function ccClearResults() {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const mots = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[\s-]+/).filter(Boolean);
-  const cs = t => { const a = t.split(':'); return Math.round((+a[0] * 60 + +a[1]) * 100); };
   const iso = d => d ? d.split('/').reverse().join('-') : '';
-  const best = l => l.length ? l.reduce((a, b) => (b.p > a.p || (b.p === a.p && cs(b.t) < cs(a.t))) ? b : a) : null;
   // Observations : enregistrees sur le serveur par nom de nageur. Un texte pas encore envoye reste
   // en brouillon sur l'appareil et repart a la prochaine ouverture.
   const NOTES_URL = '/api/notes?group=avenirs', BROUILLON = 'cnbb_bilans_brouillons_avenirs';
   let notes = {}, notesOk = false, attente = {}, minuteur = null, file = Promise.resolve();
   try { attente = JSON.parse(localStorage.getItem(BROUILLON)) || {}; } catch (e) {}
   const garder = () => { try { localStorage.setItem(BROUILLON, JSON.stringify(attente)); } catch (e) {} };
-  function etat(t, ko) { const e = $('bil-etat'); if (e) { e.textContent = t; e.classList.toggle('ko', !!ko); } }
+  function etat(t, ko) { document.querySelectorAll('#bil-body .bil-etat').forEach(e => { e.textContent = t; e.classList.toggle('ko', !!ko); }); }
   async function chargerNotes() {
     try {
       const r = await fetch(NOTES_URL, { cache: 'no-store' });
@@ -3273,14 +3271,29 @@ function ccClearResults() {
     });
     return file;
   }
-  window.bilanNote = function (texte) {
-    const nom = SWIMMERS[courant].n;
+  // Investissement : deux notes de 0 (rouge) a 10 (vert fonce), rangees avec les observations sous "NOM Prenom|cle"
+  const INV = [['inv-entrainement', 'Entraînements'], ['inv-competition', 'Compétition']];
+  const INV_C = ['#dc2626','#e03e1c','#e5581a','#ea7317','#ee8f12','#eab308','#a3b814','#65a30d','#16a34a','#15803d','#14532d'];
+  function invest(i) {
+    return INV.map(([k, lib], z) => {
+      const v = notes[SWIMMERS[i].n + '|' + k], n = /^(\d|10)$/.test(v || '') ? +v : null;
+      return `<div class="bil-iv" role="group" aria-label="Investissement : ${lib}"><span>${lib}</span><div>${INV_C.map((c, x) => `<button type="button" class="${n !== null && x <= n ? 'on' : ''}" style="--c:${c};--t:${x > 2 && x < 8 ? '#1e293b' : '#fff'}" aria-pressed="${x === n}" onclick="bilanInvest(${z},${x})"${notesOk ? '' : ' disabled'}>${x}</button>`).join('')}</div><strong style="color:${n === null ? '#64748b' : INV_C[n]}">${n === null ? '–' : n + ' / 10'}</strong></div>`;
+    }).join('') + '<p class="bil-note">Touchez une note de 0 à 10 pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>';
+  }
+  window.bilanInvest = function (z, x) {
+    const cle = SWIMMERS[courant].n + '|' + INV[z][0];
+    noter(cle, notes[cle] === String(x) ? '' : String(x));
+    document.querySelector('#bil-body .bil-inv').innerHTML = invest(courant);
+    document.querySelectorAll('#bil-body .bil-iv')[z].querySelectorAll('button')[x].focus();
+  };
+  window.bilanNote = texte => noter(SWIMMERS[courant].n, texte);
+  function noter(nom, texte) {
     notes[nom] = attente[nom] = texte;
     garder();
     etat('Enregistrement…');
     clearTimeout(minuteur);
     minuteur = setTimeout(envoyer, 800);
-  };
+  }
   window.bilanRecharger = async function () { await chargerNotes(); if (courant !== null) window.bilanOpen(courant, true); };
   window.addEventListener('online', () => { if (Object.keys(attente).length) envoyer(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && Object.keys(attente).length) envoyer(); });
@@ -3311,17 +3324,9 @@ function ccClearResults() {
       if (r && jd.includes(o[r - 1])) { const z = periodes[periodes.length - 1]; z[1] = j; z[2]++; } else periodes.push([j, j, 1]);
     });
     const reste = js.length - dispenses, pctHors = dispenses && reste ? Math.min(100, Math.round(total / reste * 100)) : null;
-    const si = ligne(sw), ep = [], jours = new Set();
-    if (si >= 0) ORD.forEach(e => {
-      const tout = (PERF_H[si] && PERF_H[si][e]) || [], h = tout.filter(x => iso(x.d) <= FIN), b = best(h) || (tout.length ? null : PERF_SW[si].p[e]);
-      if (!b) return;
-      const s = h.filter(x => iso(x.d) >= SAISON), av = h.filter(x => iso(x.d) < SAISON);
-      s.forEach(x => jours.add(x.d));
-      const bs = best(s), ba = best(av);
-      ep.push({ e: E[e], b, bs, ba, gain: bs && ba ? cs(bs.t) - cs(ba.t) : null, rec: !!bs && (!ba || bs.p > ba.p || cs(bs.t) < cs(ba.t)) });
-    });
-    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, ep, comp: jours.size, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null,
-      progres: ep.filter(x => x.gain !== null && x.gain < 0).length };
+    const si = ligne(sw), jours = new Set();
+    if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => (h || []).forEach(x => { if (iso(x.d) >= SAISON && iso(x.d) <= FIN) jours.add(x.d); }));
+    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, comp: jours.size, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null };
   }
   const coul = p => pctColorOf(p === null ? 0 : p, p !== null);
   const pct = p => p === null ? '–' : p + '%';
@@ -3343,29 +3348,26 @@ function ccClearResults() {
       const l = g[k].sort((a, b) => SWIMMERS[a].n.localeCompare(SWIMMERS[b].n, 'fr'));
       return `<div class="bil-grp" style="color:${GROUP_COLORS[k.slice(4) + k.slice(0, 4)]}">${k[4] === 'F' ? 'Filles' : 'Garçons'} ${k.slice(0, 4)} (${l.length})</div>` + l.map(i => {
         const b = bilan(i);
-        return `<button type="button" class="bil-row" onclick="bilanOpen(${i})"><b>${esc(b.sw.n)}${(notes[b.sw.n] || '').trim() ? ' <span title="Observations écrites">✏️</span>' : ''}</b><span class="bil-m" style="color:${coul(b.pct)}">${pct(b.pct)}<small>présence</small></span>${!b.ep.length ? '<span class="bil-m bil-nc w">Pas encore de course</span>' : `<span class="bil-m">${b.ep.length}<small>épreuves</small></span>${b.comp ? `<span class="bil-m">${b.progres}<small>en progrès</small></span>` : '<span class="bil-m bil-nc">Pas de course cette saison</span>'}`}${b.dispenses ? `<span class="bil-dt">Dispense : ${b.dispenses} séance${b.dispenses > 1 ? 's' : ''}${b.pctHors !== null ? ` · ${b.pctHors}% hors dispense` : ''}</span>` : ''}</button>`;
+        return `<button type="button" class="bil-row" onclick="bilanOpen(${i})"><b>${esc(b.sw.n)}${(notes[b.sw.n] || '').trim() ? ' <span title="Observations écrites">✏️</span>' : ''}</b><span class="bil-m" style="color:${coul(b.pct)}">${pct(b.pct)}<small>présence</small></span>${b.dispenses ? `<span class="bil-dt">Dispense : ${b.dispenses} séance${b.dispenses > 1 ? 's' : ''}${b.pctHors !== null ? ` · ${b.pctHors}% hors dispense` : ''}</span>` : ''}</button>`;
       }).join('');
     }).join('') || '<p class="bil-note">Aucun nageur trouvé.</p>';
   }
   function fiche(i) {
-    const b = bilan(i), top = b.ep.slice().sort((x, y) => y.b.p - x.b.p).slice(0, 3);
+    const b = bilan(i);
     const s = n => n > 1 ? 's' : '', jour = j => DATES[j].d, abs = b.js.length - b.venu;
     const bloc = !b.dispenses ? '' : `<div class="bil-db"><strong>${b.sw.g === 'F' ? 'Dispensée' : 'Dispensé'} sur ${b.dispenses} séance${s(b.dispenses)}</strong>
       ${b.periodes.map(z => (DATES[z[0]].full === DATES[z[1]].full ? 'Le ' + jour(z[0]) : 'Du ' + jour(z[0]) + ' au ' + jour(z[1])) + (z[2] > 1 ? ` (${z[2]} séances)` : '')).join(' · ')}<br>
       ${abs} absence${s(abs)} aux séances prévues, dont <b>${b.dispenses} en dispense</b> et ${abs - b.dispenses} hors dispense.${b.pctHors !== null ? `<br>Présence sans compter les dispenses : <b>${b.pctHors}%</b>` : ''}</div>`;
     const infos = b.hors ? `${b.hors} séance${s(b.hors)} supplémentaire${s(b.hors)}, en dehors des jours prévus, ajoutée${s(b.hors)} aux présences.` : '';
-    const evo = x => !x.bs ? '–' : x.gain === null ? '1re fois' : `<span class="${x.gain < 0 ? 'bil-up' : x.gain > 0 ? 'bil-dn' : ''}">${x.gain < 0 ? '−' : x.gain > 0 ? '+' : ''}${(Math.abs(x.gain) / 100).toFixed(2).replace('.', ',')} s</span>`;
     return `<section class="bil-f"><div class="bil-ti">Bilan de fin d’année 2026 · Première moitié de saison</div><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
       <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${JUSQUA.split('-').reverse().join('/')}</div>
       <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.total}</strong>séance${s(b.total)} suivie${s(b.total)} pour ${b.js.length} prévue${s(b.js.length)}${b.hors ? `, dont <b>${b.hors} en plus</b>` : ''}</div>
-      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div>${b.comp ? `<strong>${b.progres}</strong>épreuve${b.progres > 1 ? 's' : ''} en progrès cette saison` : `<strong class="bil-nc">Pas de progrès à mesurer</strong>${b.ep.length ? 'aucune course cette saison' : 'aucune course pour l’instant'}`}</div></div>${bloc}
+      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div></div>${bloc}
       <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v0, t, d, x] = b.mois[k], v = v0 + x, p = t ? Math.min(100, Math.round(v / t * 100)) : 100, c = coul(t > d ? Math.min(100, Math.round(v / (t - d) * 100)) : v ? 100 : null), lv = t ? Math.min(v, t - d) / t * 100 : 100;
         return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${lv}%;background:${c}"></u><u class="d" style="width:${t ? d / t * 100 : 0}%"></u></i><span>${!t ? `${v} en plus` : `${v} / ${t} `}${!t ? '' : d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
       ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
       ${infos ? `<p class="bil-note">${infos}</p>` : ''}
-      <h3>Performances (bassin 25 m)</h3>${b.ep.length ? `<p class="bil-note">Meilleures épreuves aux points : <b>${top.map(x => `${x.e} (${x.b.p} pts)`).join(', ')}</b></p>
-      <div class="bil-tw"><table class="bil-t"><thead><tr><th>Épreuve</th><th>Record</th><th>Points</th><th>Date</th><th>Avant sept. 2026</th><th>Cette saison</th><th>Évolution</th></tr></thead><tbody>${b.ep.map(x => { const c = pc(x.b.p);
-        return `<tr><td><b>${x.e}</b></td><td><b>${x.b.t}</b></td><td><span class="bil-pt" style="background:${c.bg};color:${c.tx}">${x.b.p}</span></td><td>${x.b.d || '–'}</td><td>${x.ba ? x.ba.t : '–'}</td><td>${x.bs ? x.bs.t : '–'}</td><td>${evo(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="bil-note">Aucune course pour l’instant, donc pas encore de temps ni de progrès à comparer.</p>'}
+      <h3>Investissement</h3><div class="bil-inv">${invest(i)}</div><div class="bil-etat"></div>
       <div class="bil-obs"><h3>Observations de l’entraîneur</h3>${(notes[b.sw.n] || '').trim() ? `<p class="bil-txt">${esc(notes[b.sw.n].trim())}</p>` : '<p></p><p></p><p></p><p></p>'}</div></section>`;
   }
   window.openBilans = async function () {
