@@ -3330,14 +3330,14 @@ function ccClearResults() {
     if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => (h || []).forEach(x => { if (iso(x.d) >= SAISON && iso(x.d) <= FIN) jours.add(x.d); }));
     // Performances ameliorees : a chaque journee de course, le meilleur temps du jour bat le record precedent
     // de l'epreuve. Une premiere fois sur une epreuve ne compte pas (rien a comparer).
-    let ameliorees = 0;
+    let ameliorees = 0, courses = 0;
     if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => {
       const parJour = {};
       (h || []).forEach(x => { const d = iso(x.d), t = cs(x.t); if (d <= FIN && !(parJour[d] <= t)) parJour[d] = t; });
       let record = null;
-      Object.keys(parJour).sort().forEach(d => { if (record !== null && parJour[d] < record && d >= SAISON) ameliorees++; if (record === null || parJour[d] < record) record = parJour[d]; });
+      Object.keys(parJour).sort().forEach(d => { if (d >= SAISON) courses++; if (record !== null && parJour[d] < record && d >= SAISON) ameliorees++; if (record === null || parJour[d] < record) record = parJour[d]; });
     });
-    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, comp: jours.size, ameliorees, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null };
+    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, comp: jours.size, ameliorees, courses, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null };
   }
   const coul = p => pctColorOf(p === null ? 0 : p, p !== null);
   const pct = p => p === null ? '–' : p + '%';
@@ -3373,7 +3373,7 @@ function ccClearResults() {
     return `<section class="bil-f"><div class="bil-ti">Bilan de fin d’année 2026 · Première moitié de saison</div><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
       <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${JUSQUA.split('-').reverse().join('/')}</div>
       <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.total}</strong>séance${s(b.total)} suivie${s(b.total)} pour ${b.js.length} prévue${s(b.js.length)}${b.hors ? `, dont <b>${b.hors} en plus</b>` : ''}</div>
-      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div><strong>${b.ameliorees}</strong>performance${s(b.ameliorees)} améliorée${s(b.ameliorees)} depuis septembre 2026</div></div>${bloc}
+      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div><strong>${b.ameliorees}</strong>performance${s(b.ameliorees)} améliorée${s(b.ameliorees)} depuis septembre 2026${b.courses ? `<br><b>(${Math.round(b.ameliorees / b.courses * 100)}% des courses)</b>` : ''}</div></div>${bloc}
       <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v0, t, d, x] = b.mois[k], v = v0 + x, p = t ? Math.min(100, Math.round(v / t * 100)) : 100, c = coul(t > d ? Math.min(100, Math.round(v / (t - d) * 100)) : v ? 100 : null), lv = t ? Math.min(v, t - d) / t * 100 : 100;
         return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${lv}%;background:${c}"></u><u class="d" style="width:${t ? d / t * 100 : 0}%"></u></i><span>${!t ? `${v} en plus` : `${v} / ${t} `}${!t ? '' : d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
       ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
