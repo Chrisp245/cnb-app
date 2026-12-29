@@ -3329,13 +3329,13 @@ function ccClearResults() {
     const si = ligne(sw), jours = new Set();
     if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => (h || []).forEach(x => { if (iso(x.d) >= SAISON && iso(x.d) <= FIN) jours.add(x.d); }));
     // Performances ameliorees : a chaque journee de course, le meilleur temps du jour bat le record precedent
-    // de l'epreuve. Une premiere fois sur une epreuve ne compte pas (rien a comparer).
+    // de l'epreuve. Une premiere fois sur une epreuve ne compte ni dans le nombre ni dans le %.
     let ameliorees = 0, courses = 0;
     if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => {
       const parJour = {};
       (h || []).forEach(x => { const d = iso(x.d), t = cs(x.t); if (d <= FIN && !(parJour[d] <= t)) parJour[d] = t; });
       let record = null;
-      Object.keys(parJour).sort().forEach(d => { if (d >= SAISON) courses++; if (record !== null && parJour[d] < record && d >= SAISON) ameliorees++; if (record === null || parJour[d] < record) record = parJour[d]; });
+      Object.keys(parJour).sort().forEach(d => { if (record !== null && d >= SAISON) courses++; if (record !== null && parJour[d] < record && d >= SAISON) ameliorees++; if (record === null || parJour[d] < record) record = parJour[d]; });
     });
     return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, comp: jours.size, ameliorees, courses, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null };
   }
