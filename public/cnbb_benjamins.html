@@ -1995,14 +1995,15 @@ ccSelectProg('95001');
     });
     return file;
   }
-  // Investissement : deux notes de 0 (rouge) a 10 (vert fonce), rangees avec les observations sous "NOM Prenom|cle"
-  const INV = [['inv-entrainement', 'Entraînements'], ['inv-competition', 'Compétition']];
+  // Investissement et technique : notes de 0 (rouge) a 10 (vert fonce), rangees avec les observations sous "NOM Prenom|cle"
+  const INV = [['inv-entrainement', 'Note'], ['tech-papillon', 'Papillon'], ['tech-dos', 'Dos'], ['tech-brasse', 'Brasse'], ['tech-crawl', 'Crawl']];
   const INV_C = ['#dc2626','#e03e1c','#e5581a','#ea7317','#ee8f12','#eab308','#a3b814','#65a30d','#16a34a','#15803d','#14532d'];
   function invest(i) {
-    return INV.map(([k, lib], z) => {
+    const l = INV.map(([k, lib], z) => {
       const v = notes[SWIMMERS[i].n + '|' + k], n = /^(\d|10)$/.test(v || '') ? +v : null;
-      return `<div class="bil-iv" role="group" aria-label="Investissement : ${lib}"><span>${lib}</span><div>${INV_C.map((c, x) => `<button type="button" class="${n !== null && x <= n ? 'on' : ''}" style="--c:${c};--t:${x > 2 && x < 8 ? '#1e293b' : '#fff'}" aria-pressed="${x === n}" onclick="bilanInvest(${z},${x})"${notesOk ? '' : ' disabled'}>${x}</button>`).join('')}</div><strong style="color:${n === null ? '#64748b' : INV_C[n]}">${n === null ? '–' : n + ' / 10'}</strong></div>`;
-    }).join('') + '<p class="bil-note">Touchez une note de 0 à 10 pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>';
+      return `<div class="bil-iv" role="group" aria-label="${z ? 'Technique' : 'Investissement aux entraînements'} : ${lib}"><span>${lib}</span><div>${INV_C.map((c, x) => `<button type="button" class="${n !== null && x <= n ? 'on' : ''}" style="--c:${c};--t:${x > 2 && x < 8 ? '#1e293b' : '#fff'}" aria-pressed="${x === n}" onclick="bilanInvest(${z},${x})"${notesOk ? '' : ' disabled'}>${x}</button>`).join('')}</div><strong style="color:${n === null ? '#64748b' : INV_C[n]}">${n === null ? '–' : n + ' / 10'}</strong></div>`;
+    });
+    return '<h3>Investissement aux entraînements</h3>' + l[0] + '<h3>Technique</h3>' + l.slice(1).join('') + '<p class="bil-note">Touchez une note de 0 à 10 pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>';
   }
   window.bilanInvest = function (z, x) {
     const cle = SWIMMERS[courant].n + '|' + INV[z][0];
@@ -2091,7 +2092,7 @@ ccSelectProg('95001');
         return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${lv}%;background:${c}"></u><u class="d" style="width:${t ? d / t * 100 : 0}%"></u></i><span>${!t ? `${v} en plus` : `${v} / ${t} `}${!t ? '' : d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
       ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
       ${infos ? `<p class="bil-note">${infos}</p>` : ''}
-      <h3>Investissement</h3><div class="bil-inv">${invest(i)}</div><div class="bil-etat"></div>
+      <div class="bil-inv">${invest(i)}</div><div class="bil-etat"></div>
       <div class="bil-obs"><h3>Observations de l’entraîneur</h3>${(notes[b.sw.n] || '').trim() ? `<p class="bil-txt">${esc(notes[b.sw.n].trim())}</p>` : '<p></p><p></p><p></p><p></p>'}</div></section>`;
   }
   window.openBilans = async function () {
