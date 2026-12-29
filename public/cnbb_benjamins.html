@@ -1900,7 +1900,7 @@ ccSelectProg('95001');
 .bil-lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#475569;margin-top:8px;}
 .bil-lg i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-right:5px;}
 .bil-sub{font-size:13px;color:#64748b;margin-top:2px;}
-.bil-k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
+.bil-k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
 .bil-k div{background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.3;}
 .bil-k strong{display:block;font-size:22px;color:#1e293b;font-variant-numeric:tabular-nums;}
 .bil-mo{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:5px;}
@@ -1917,7 +1917,7 @@ ccSelectProg('95001');
 .bil-txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;}
 #bil-print{display:none;}
 @media (max-width:640px){
-  .bil-k{gap:6px;}.bil-k div{padding:8px;}
+  .bil-k{grid-template-columns:repeat(2,1fr);gap:8px;}
   .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m small{font-size:10px;}
   .bil-f{padding:16px 12px;}
   .bil-iv>span{flex:1;}.bil-iv>div{order:3;flex:1 0 100%;min-width:0;}.bil-iv button{height:40px;}
@@ -1930,7 +1930,7 @@ ccSelectProg('95001');
   body.bil-pr #bil-print{display:block;font-family:'Nunito','Segoe UI',Arial,sans-serif;color:#1e293b;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   #bil-print .bil-f{border:none;border-radius:0;padding:0;margin:0;break-after:page;}
   #bil-print .bil-f:last-child{break-after:auto;}
-  #bil-print .bil-k{grid-template-columns:repeat(3,1fr);}
+  #bil-print .bil-k{grid-template-columns:repeat(4,1fr);}
   #bil-print .bil-f h3{margin:12px 0 5px;}#bil-print .bil-k{margin-top:10px;}#bil-print .bil-k div{padding:7px 10px;}#bil-print .bil-db{margin-top:8px;padding:8px 12px;font-size:13px;line-height:1.4;}#bil-print .bil-mo{margin-bottom:2px;}#bil-print .bil-note{margin:4px 2px;}
   #bil-print .bil-iv{margin-bottom:5px;flex-wrap:nowrap;}#bil-print .bil-iv>span{flex:none;width:110px;}#bil-print .bil-iv>div{order:0;flex:1;}#bil-print .bil-iv button{height:22px;border-bottom-width:3px;opacity:1;}#bil-print .bil-iv+.bil-note,#bil-print .bil-etat{display:none;}
   #bil-print .bil-obs{display:block;break-inside:avoid;}
@@ -1949,7 +1949,7 @@ ccSelectProg('95001');
 </div>
 <div id="bil-print"></div>
 <script>
-// Les bilans sont calcules a l'ouverture a partir de SWIMMERS, des presences et des jours de competition :
+// Les bilans sont calcules a l'ouverture a partir de SWIMMERS, des presences et des performances :
 // rien a ressaisir, un nageur ajoute dans SWIMMERS apparait tout seul.
 (function () {
   const PERF_SW = mppSwimmers, PERF_H = mppHistory;
@@ -1963,6 +1963,7 @@ ccSelectProg('95001');
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const mots = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[\s-]+/).filter(Boolean);
+  const cs = t => { const a = t.split(':'); return Math.round((+a[0] * 60 + +a[1]) * 100); };
   const iso = d => d ? d.split('/').reverse().join('-') : '';
   // Observations : enregistrees sur le serveur par nom de nageur. Un texte pas encore envoye reste
   // en brouillon sur l'appareil et repart a la prochaine ouverture.
@@ -2051,7 +2052,16 @@ ccSelectProg('95001');
     const reste = js.length - dispenses, pctHors = dispenses && reste ? Math.min(100, Math.round(total / reste * 100)) : null;
     const si = ligne(sw), jours = new Set();
     if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => (h || []).forEach(x => { if (iso(x.d) >= SAISON && iso(x.d) <= FIN) jours.add(x.d); }));
-    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, comp: jours.size, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null };
+    // Performances ameliorees : a chaque journee de course, le meilleur temps du jour bat le record precedent
+    // de l'epreuve. Une premiere fois sur une epreuve ne compte ni dans le nombre ni dans le %.
+    let ameliorees = 0, courses = 0;
+    if (si >= 0) Object.values(PERF_H[si] || {}).forEach(h => {
+      const parJour = {};
+      (h || []).forEach(x => { const d = iso(x.d), t = cs(x.t); if (d <= FIN && !(parJour[d] <= t)) parJour[d] = t; });
+      let record = null;
+      Object.keys(parJour).sort().forEach(d => { if (record !== null && d >= SAISON) courses++; if (record !== null && parJour[d] < record && d >= SAISON) ameliorees++; if (record === null || parJour[d] < record) record = parJour[d]; });
+    });
+    return { sw, js, venu, hors, total, dispenses, periodes, pctHors, mois, comp: jours.size, ameliorees, courses, pct: js.length ? Math.min(100, Math.round(total / js.length * 100)) : null };
   }
   const coul = p => pctColorOf(p === null ? 0 : p, p !== null);
   const pct = p => p === null ? '–' : p + '%';
@@ -2087,7 +2097,7 @@ ccSelectProg('95001');
     return `<section class="bil-f"><div class="bil-ti">Bilan de fin d’année 2026 · Première moitié de saison</div><h2 style="color:${GROUP_COLORS[b.sw.g + b.sw.y]}">${esc(b.sw.n)}</h2>
       <div class="bil-sub">${b.sw.g === 'F' ? 'Née' : 'Né'} en ${b.sw.y} · Bilan au ${JUSQUA.split('-').reverse().join('/')}</div>
       <div class="bil-k"><div><strong style="color:${coul(b.pct)}">${pct(b.pct)}</strong>de présence</div><div><strong>${b.total}</strong>séance${s(b.total)} suivie${s(b.total)} pour ${b.js.length} prévue${s(b.js.length)}${b.hors ? `, dont <b>${b.hors} en plus</b>` : ''}</div>
-      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div></div>${bloc}
+      <div><strong>${b.comp}</strong>jour${b.comp > 1 ? 's' : ''} de compétition cette saison</div><div><strong>${b.ameliorees}</strong>performance${s(b.ameliorees)} améliorée${s(b.ameliorees)} depuis septembre 2026${b.courses ? `<br><b>(${Math.round(b.ameliorees / b.courses * 100)}% des courses)</b>` : ''}</div></div>${bloc}
       <h3>Assiduité</h3>${Object.keys(b.mois).sort().map(k => { const [v0, t, d, x] = b.mois[k], v = v0 + x, p = t ? Math.min(100, Math.round(v / t * 100)) : 100, c = coul(t > d ? Math.min(100, Math.round(v / (t - d) * 100)) : v ? 100 : null), lv = t ? Math.min(v, t - d) / t * 100 : 100;
         return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${lv}%;background:${c}"></u><u class="d" style="width:${t ? d / t * 100 : 0}%"></u></i><span>${!t ? `${v} en plus` : `${v} / ${t} `}${!t ? '' : d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
       ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
