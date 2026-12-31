@@ -3161,6 +3161,7 @@ function ccClearResults() {
 #bilan-overlay .bil-in{max-width:900px;margin:0 auto;padding:18px 14px 60px;}
 .bil-iv{display:flex;align-items:center;gap:4px 10px;font-size:13px;margin-bottom:8px;flex-wrap:wrap;}
 .bil-iv>span{width:110px;}
+.bil-iv.crit>span{width:270px;line-height:1.3;}
 .bil-iv>strong{width:64px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;}
 .bil-iv>div{display:flex;flex:1;gap:3px;min-width:280px;}
 .bil-iv button{flex:1;min-width:0;height:34px;padding:0;border:none;border-bottom:4px solid var(--c);border-radius:6px;background:#e2e8f0;color:#475569;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
@@ -3211,7 +3212,7 @@ function ccClearResults() {
   .bil-k{grid-template-columns:repeat(2,1fr);gap:8px;}
   .bil-row{gap:6px;padding:11px 10px;}.bil-row b{font-size:14px;}.bil-m{width:62px;font-size:14px;}.bil-m small{font-size:10px;}
   .bil-f{padding:16px 12px;}
-  .bil-iv>span{flex:1;}.bil-iv>div{order:3;flex:1 0 100%;min-width:0;}.bil-iv button{height:40px;}
+  .bil-iv>span,.bil-iv.crit>span{flex:1;width:auto;}.bil-iv>div{order:3;flex:1 0 100%;min-width:0;}.bil-iv button{height:40px;}
 }
 @media print{
   @page{size:A4;margin:12mm;}
@@ -3223,7 +3224,7 @@ function ccClearResults() {
   #bil-print .bil-f:last-child{break-after:auto;}
   #bil-print .bil-k{grid-template-columns:repeat(4,1fr);}
   #bil-print .bil-f h3{margin:12px 0 5px;}#bil-print .bil-k{margin-top:10px;}#bil-print .bil-k div{padding:7px 10px;}#bil-print .bil-db{margin-top:8px;padding:8px 12px;font-size:13px;line-height:1.4;}#bil-print .bil-mo{margin-bottom:2px;}#bil-print .bil-note{margin:4px 2px;}
-  #bil-print .bil-iv{margin-bottom:5px;flex-wrap:nowrap;}#bil-print .bil-iv>span{flex:none;width:110px;}#bil-print .bil-iv em{font-style:normal;font-weight:700;padding:3px 12px;border-radius:6px;}#bil-print .bil-etat{display:none;}
+  #bil-print .bil-iv{margin-bottom:5px;flex-wrap:nowrap;}#bil-print .bil-iv>span{flex:none;width:110px;}#bil-print .bil-iv.crit>span{width:300px;}#bil-print .bil-iv em{font-style:normal;font-weight:700;padding:3px 12px;border-radius:6px;}#bil-print .bil-etat{display:none;}
   #bil-print .bil-obs{display:block;break-inside:avoid;}
   #bil-print .bil-obs p:not(.bil-txt){border-bottom:1px solid #94a3b8;height:25px;}
 }
@@ -3287,28 +3288,30 @@ function ccClearResults() {
     });
     return file;
   }
-  // Investissement et technique : notes de 0 (rouge) a 10 (vert fonce), rangees avec les observations sous "NOM Prenom|cle"
-  const INV = [['inv-entrainement', 'Note'], ['tech-papillon', 'Papillon'], ['tech-dos', 'Dos'], ['tech-brasse', 'Brasse'], ['tech-crawl', 'Crawl']];
+  // Investissement : note de 0 (rouge) a 10 (vert fonce). Technique : 4 criteres notes de 1 a 5 (grille Avenirs). Notes rangees avec les observations sous "NOM Prenom|cle"
+  const INV = [['inv-entrainement', 'Note'], ['crit-glisse', 'Glisse et coulées'], ['crit-4nages', 'Technique des 4 nages et réglementation'], ['crit-departs', 'Départs et virages'], ['crit-endurance', 'Gestion de l’endurance et maîtrise de la respiration']];
   const INV_C = ['#dc2626','#e03e1c','#e5581a','#ea7317','#ee8f12','#eab308','#a3b814','#65a30d','#16a34a','#15803d','#14532d'];
-  // Mots imprimes a la place des notes 1 a 10 (la note 0 prend le mot du niveau 1)
+  // Mots imprimes a la place des notes (la note 0 d'investissement prend le mot du niveau 1)
   const MOTS_INV = ['Peu impliqué','Très irrégulier','Irrégulier','À relancer','Moyen','Correct','Sérieux','Très sérieux','Moteur du groupe','Exemplaire'];
-  const MOTS_TECH = ['Très faible maîtrise','Faible maîtrise','Maîtrise partielle','Maîtrise irrégulière','Maîtrise moyenne','Maîtrise correcte','Bonne maîtrise','Maîtrise solide','Très bonne maîtrise','Excellente maîtrise'];
+  const MOTS_TECH = ['Faible maîtrise','Maîtrise irrégulière','Maîtrise correcte','Maîtrise solide','Excellente maîtrise'];
   function invest(i, impr) {
     const l = INV.map(([k, lib], z) => {
-      const v = notes[SWIMMERS[i].n + '|' + k], n = /^(\d|10)$/.test(v || '') ? +v : null;
+      const v = notes[SWIMMERS[i].n + '|' + k], n = (z ? /^[1-5]$/ : /^(\d|10)$/).test(v || '') ? +v : null, max = z ? 5 : 10;
+      const teinte = x => z ? x * 2 : x, texte = x => teinte(x) > 2 && teinte(x) < 8 ? '#1e293b' : '#fff';
       if (impr) {
         const x = Math.max(n, 1), mot = n === null ? 'Non évalué' : (z ? MOTS_TECH : MOTS_INV)[x - 1] + (!z && x === 1 && SWIMMERS[i].g === 'F' ? 'e' : '');
-        return `<div class="bil-iv"><span>${z ? lib : 'Entraînements'}</span><em style="${n === null ? 'color:#64748b' : `background:${INV_C[x]};color:${x > 2 && x < 8 ? '#1e293b' : '#fff'}`}">${mot}</em></div>`;
+        return `<div class="bil-iv${z ? ' crit' : ''}"><span>${z ? lib : 'Entraînements'}</span><em style="${n === null ? 'color:#64748b' : `background:${INV_C[teinte(x)]};color:${texte(x)}`}">${mot}</em></div>`;
       }
-      return `<div class="bil-iv" role="group" aria-label="${z ? 'Technique' : 'Investissement aux entraînements'} : ${lib}"><span>${lib}</span><div>${INV_C.map((c, x) => `<button type="button" class="${n !== null && x <= n ? 'on' : ''}" style="--c:${c};--t:${x > 2 && x < 8 ? '#1e293b' : '#fff'}" aria-pressed="${x === n}" onclick="bilanInvest(${z},${x})"${notesOk ? '' : ' disabled'}>${x}</button>`).join('')}</div><strong style="color:${n === null ? '#64748b' : INV_C[n]}">${n === null ? '–' : n + ' / 10'}</strong></div>`;
+      const cases = z ? [1, 2, 3, 4, 5] : INV_C.map((_, x) => x);
+      return `<div class="bil-iv${z ? ' crit' : ''}" role="group" aria-label="${z ? 'Technique' : 'Investissement aux entraînements'} : ${lib}"><span>${lib}</span><div>${cases.map(x => `<button type="button" class="${n !== null && x <= n ? 'on' : ''}" style="--c:${INV_C[teinte(x)]};--t:${texte(x)}" aria-pressed="${x === n}" data-x="${x}" onclick="bilanInvest(${z},${x})"${notesOk ? '' : ' disabled'}>${x}</button>`).join('')}</div><strong style="color:${n === null ? '#64748b' : INV_C[teinte(n)]}">${n === null ? '–' : n + ' / ' + max}</strong></div>`;
     });
-    return '<h3>Investissement aux entraînements</h3>' + l[0] + '<h3>Technique</h3>' + l.slice(1).join('') + (impr ? '' : '<p class="bil-note">Touchez une note de 0 à 10 pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>');
+    return '<h3>Investissement aux entraînements</h3>' + l[0] + '<h3>Technique</h3>' + l.slice(1).join('') + (impr ? '' : '<p class="bil-note">Touchez une note pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>');
   }
   window.bilanInvest = function (z, x) {
     const cle = SWIMMERS[courant].n + '|' + INV[z][0];
     noter(cle, notes[cle] === String(x) ? '' : String(x));
     document.querySelector('#bil-body .bil-inv').innerHTML = invest(courant);
-    document.querySelectorAll('#bil-body .bil-iv')[z].querySelectorAll('button')[x].focus();
+    document.querySelectorAll('#bil-body .bil-iv')[z].querySelector(`[data-x="${x}"]`).focus();
   };
   window.bilanNote = texte => noter(SWIMMERS[courant].n, texte);
   function noter(nom, texte) {
