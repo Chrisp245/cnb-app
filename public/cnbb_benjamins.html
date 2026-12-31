@@ -1947,7 +1947,7 @@ ccSelectProg('95001');
   #bil-print .bil-f:last-child{break-after:auto;}
   #bil-print .bil-k{grid-template-columns:repeat(4,1fr);}
   #bil-print .bil-f h3{margin:12px 0 5px;}#bil-print .bil-k{margin-top:10px;}#bil-print .bil-k div{padding:7px 10px;}#bil-print .bil-db{margin-top:8px;padding:8px 12px;font-size:13px;line-height:1.4;}#bil-print .bil-mo{margin-bottom:2px;}#bil-print .bil-note{margin:4px 2px;}
-  #bil-print .bil-iv{margin-bottom:5px;flex-wrap:nowrap;}#bil-print .bil-iv>span{flex:none;width:110px;}#bil-print .bil-iv>div{order:0;flex:1;}#bil-print .bil-iv button{height:22px;border-bottom-width:3px;opacity:1;}#bil-print .bil-iv+.bil-note,#bil-print .bil-etat{display:none;}
+  #bil-print .bil-iv{margin-bottom:5px;flex-wrap:nowrap;}#bil-print .bil-iv>span{flex:none;width:110px;}#bil-print .bil-iv em{font-style:normal;font-weight:700;padding:3px 12px;border-radius:6px;}#bil-print .bil-etat{display:none;}
   #bil-print .bil-obs{display:block;break-inside:avoid;}
   #bil-print .bil-obs p:not(.bil-txt){border-bottom:1px solid #94a3b8;height:25px;}
 }
@@ -2014,12 +2014,19 @@ ccSelectProg('95001');
   // Investissement et technique : notes de 0 (rouge) a 10 (vert fonce), rangees avec les observations sous "NOM Prenom|cle"
   const INV = [['inv-entrainement', 'Note'], ['tech-papillon', 'Papillon'], ['tech-dos', 'Dos'], ['tech-brasse', 'Brasse'], ['tech-crawl', 'Crawl']];
   const INV_C = ['#dc2626','#e03e1c','#e5581a','#ea7317','#ee8f12','#eab308','#a3b814','#65a30d','#16a34a','#15803d','#14532d'];
-  function invest(i) {
+  // Mots imprimes a la place des notes 1 a 10 (la note 0 prend le mot du niveau 1)
+  const MOTS_INV = ['Peu impliqué','Très irrégulier','Irrégulier','À relancer','Moyen','Correct','Sérieux','Très sérieux','Moteur du groupe','Exemplaire'];
+  const MOTS_TECH = ['Très faible maîtrise','Faible maîtrise','Maîtrise partielle','Maîtrise irrégulière','Maîtrise moyenne','Maîtrise correcte','Bonne maîtrise','Maîtrise solide','Très bonne maîtrise','Excellente maîtrise'];
+  function invest(i, impr) {
     const l = INV.map(([k, lib], z) => {
       const v = notes[SWIMMERS[i].n + '|' + k], n = /^(\d|10)$/.test(v || '') ? +v : null;
+      if (impr) {
+        const x = Math.max(n, 1), mot = n === null ? 'Non évalué' : (z ? MOTS_TECH : MOTS_INV)[x - 1] + (!z && x === 1 && SWIMMERS[i].g === 'F' ? 'e' : '');
+        return `<div class="bil-iv"><span>${z ? lib : 'Entraînements'}</span><em style="${n === null ? 'color:#64748b' : `background:${INV_C[x]};color:${x > 2 && x < 8 ? '#1e293b' : '#fff'}`}">${mot}</em></div>`;
+      }
       return `<div class="bil-iv" role="group" aria-label="${z ? 'Technique' : 'Investissement aux entraînements'} : ${lib}"><span>${lib}</span><div>${INV_C.map((c, x) => `<button type="button" class="${n !== null && x <= n ? 'on' : ''}" style="--c:${c};--t:${x > 2 && x < 8 ? '#1e293b' : '#fff'}" aria-pressed="${x === n}" onclick="bilanInvest(${z},${x})"${notesOk ? '' : ' disabled'}>${x}</button>`).join('')}</div><strong style="color:${n === null ? '#64748b' : INV_C[n]}">${n === null ? '–' : n + ' / 10'}</strong></div>`;
     });
-    return '<h3>Investissement aux entraînements</h3>' + l[0] + '<h3>Technique</h3>' + l.slice(1).join('') + '<p class="bil-note">Touchez une note de 0 à 10 pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>';
+    return '<h3>Investissement aux entraînements</h3>' + l[0] + '<h3>Technique</h3>' + l.slice(1).join('') + (impr ? '' : '<p class="bil-note">Touchez une note de 0 à 10 pour l’enregistrer. Touchez-la à nouveau pour l’effacer.</p>');
   }
   window.bilanInvest = function (z, x) {
     const cle = SWIMMERS[courant].n + '|' + INV[z][0];
@@ -2102,7 +2109,7 @@ ccSelectProg('95001');
       }).join('');
     }).join('') || '<p class="bil-note">Aucun nageur trouvé.</p>';
   }
-  function fiche(i) {
+  function fiche(i, impr) {
     const b = bilan(i);
     const s = n => n > 1 ? 's' : '', jour = j => DATES[j].d, abs = b.js.length - b.venu;
     const bloc = !b.dispenses ? '' : `<div class="bil-db"><strong>${b.sw.g === 'F' ? 'Dispensée' : 'Dispensé'} sur ${b.dispenses} séance${s(b.dispenses)}</strong>
@@ -2117,7 +2124,7 @@ ccSelectProg('95001');
         return `<div class="bil-mo"><span>${MOIS[+k.slice(5) - 1]}</span><i><u style="width:${lv}%;background:${c}"></u><u class="d" style="width:${t ? d / t * 100 : 0}%"></u></i><span>${!t ? `${v} en plus` : `${v} / ${t} `}${!t ? '' : d ? `· ${d} disp.` : `(${p}%)`}</span></div>`; }).join('') || '<p class="bil-note">Aucune séance comptée pour l’instant.</p>'}
       ${b.dispenses ? '<div class="bil-lg"><span><i style="background:#16a34a"></i>Présent</span><span><i class="d"></i>Dispense</span><span><i style="background:#e2e8f0"></i>Absent</span></div>' : ''}
       ${infos ? `<p class="bil-note">${infos}</p>` : ''}
-      <div class="bil-inv">${invest(i)}</div><div class="bil-etat"></div>
+      <div class="bil-inv">${invest(i, impr)}</div><div class="bil-etat"></div>
       <div class="bil-obs"><h3>Observations de l’entraîneur</h3>${(notes[b.sw.n] || '').trim() ? `<p class="bil-txt">${esc(notes[b.sw.n].trim())}</p>` : '<p></p><p></p><p></p><p></p>'}</div></section>`;
   }
   window.openBilans = async function () {
@@ -2145,7 +2152,7 @@ ccSelectProg('95001');
   };
   window.bilanPrint = function (tous) {
     const l = tous ? SWIMMERS.map((_, i) => i).sort((a, b) => SWIMMERS[a].n.localeCompare(SWIMMERS[b].n, 'fr')) : [courant];
-    $('bil-print').innerHTML = l.map(fiche).join('');
+    $('bil-print').innerHTML = l.map(i => fiche(i, true)).join('');
     document.body.classList.add('bil-pr');
     window.print();
   };
