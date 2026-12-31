@@ -740,8 +740,23 @@ function openPresence() {
   document.getElementById('accueil-page').style.display = 'none';
   document.body.style.overflow = 'auto';
   if (!document.getElementById('tbody').innerHTML) {
-    (async function(){ await loadState(); buildTable(); })();
-  }
+    (async function(){ await loadState(); buildTable(); allerDerniereSeance(); })();
+  } else allerDerniereSeance();
+}
+// A l'ouverture : le tableau se place sur la derniere seance faite (la plus recente avec au moins un present).
+function allerDerniereSeance() {
+  const passees = DATE_ORDER.filter(j => DATES[j].full <= TODAY);
+  const j = passees.filter(j => presence.some(r => r[j])).pop() ?? passees.pop();
+  const cell = document.querySelector(`#presence-table td[data-j="${j}"]`);
+  if (!cell) return;
+  let zone = cell.parentElement;
+  while (zone && !(/auto|scroll/.test(getComputedStyle(zone).overflowX) && zone.scrollWidth > zone.clientWidth)) zone = zone.parentElement;
+  if (!zone) return;
+  // Colonne centree entre les colonnes figees (nom a gauche, total et % a droite)
+  const bord = c => cell.parentElement.querySelector(c), z = zone.getBoundingClientRect(), r = cell.getBoundingClientRect();
+  const g = z.left + bord('.col-name').offsetWidth;
+  const d = z.right - ['.col-total', '.col-pct'].reduce((t, c) => t + (getComputedStyle(bord(c)).position === 'sticky' ? bord(c).offsetWidth : 0), 0);
+  zone.scrollLeft += (r.left + r.right) / 2 - (g + d) / 2;
 }
 
 function closePresence() {
